@@ -123,8 +123,10 @@ main{padding:12px 12px 90px}
 
 <div id="shSet" class="sheet hidden"><div>
   <h2>Ajustes</h2>
-  <label>Cantidad de postes</label>
-  <input id="sN" type="number" inputmode="numeric" min="1" max="500">
+  <div class="row">
+    <div><label>Poste inicial</label><input id="sS" type="number" inputmode="numeric" min="1"></div>
+    <div><label>Poste final</label><input id="sE" type="number" inputmode="numeric" min="1"></div>
+  </div>
   <label>Fotos por poste (meta)</label>
   <input id="sM" type="number" inputmode="numeric" min="1" max="50">
   <p class="note">La meta solo pinta el poste de verde oscuro cuando la alcanzas; no impide tomar más fotos.</p>
@@ -139,9 +141,10 @@ main{padding:12px 12px 90px}
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
-let N=60, META=10, cur=1, counts={}, db=null, stream=null, facing='environment', viewing=null, thumbUrls=[];
+let S=26, E=170, META=10, cur=26, counts={}, db=null, stream=null, facing='environment', viewing=null, thumbUrls=[];
 
-try{N=+localStorage.getItem('nPostes')||60;META=+localStorage.getItem('meta')||10}catch(e){}
+try{S=+localStorage.getItem('pIni')||26;E=+localStorage.getItem('pFin')||170;META=+localStorage.getItem('meta')||10}catch(e){}
+cur=S;
 
 /* ---------- almacenamiento (IndexedDB) ---------- */
 function openDB(){return new Promise((res,rej)=>{
@@ -211,7 +214,7 @@ async function addPhoto(poste,blob,ts,g){
 function renderHome(){
   const g=$('grid');g.innerHTML='';
   let total=0,done=0;
-  for(let i=1;i<=N;i++){
+  for(let i=S;i<=E;i++){
     const c=counts[i]||0;total+=c;if(c>0)done++;
     const b=document.createElement('button');
     b.className='pole'+(c>=META?' full':c>0?' has':'');
@@ -219,7 +222,7 @@ function renderHome(){
     b.onclick=()=>{location.hash='poste-'+i};
     g.appendChild(b);
   }
-  $('tot').textContent=done+' de '+N+' postes con fotos · '+total+' fotos';
+  $('tot').textContent=done+' de '+(E-S+1)+' postes con fotos · '+total+' fotos';
 }
 
 /* ---------- pantalla de poste ---------- */
@@ -243,7 +246,7 @@ async function renderPole(){
 function route(){
   const m=location.hash.slice(1).match(/^poste-(\d+)(-cam)?$/);
   if(!m){stopCam();$('pole').classList.add('hidden');$('home').classList.remove('hidden');renderHome();window.scrollTo(0,0);return}
-  cur=Math.min(Math.max(+m[1],1),N);
+  cur=Math.min(Math.max(+m[1],S),E);
   $('home').classList.add('hidden');$('pole').classList.remove('hidden');
   renderPole();
   if(m[2])startCam();else stopCam();
@@ -362,26 +365,31 @@ async function exportRange(from,to){
 }
 
 /* ---------- eventos ---------- */
-$('bSet').onclick=()=>{$('sN').value=N;$('sM').value=META;$('shSet').classList.remove('hidden')};
+$('bSet').onclick=()=>{$('sS').value=S;$('sE').value=E;$('sM').value=META;$('shSet').classList.remove('hidden')};
 $('sCancel').onclick=()=>$('shSet').classList.add('hidden');
 $('sOk').onclick=async()=>{
-  const n=Math.max(1,Math.min(500,+$('sN').value||N)),m=Math.max(1,Math.min(50,+$('sM').value||META));
-  const maxWith=Math.max(0,...Object.keys(counts).map(Number));
-  if(n<maxWith){toast('El poste '+maxWith+' tiene fotos; no puedes bajar de '+maxWith);return}
-  N=n;META=m;try{localStorage.setItem('nPostes',N);localStorage.setItem('meta',META)}catch(e){}
+  const ns=Math.max(1,+$('sS').value||S),ne=Math.max(1,+$('sE').value||E),m=Math.max(1,Math.min(50,+$('sM').value||META));
+  if(ns>ne){toast('El poste inicial no puede ser mayor que el final');return}
+  const con=Object.keys(counts).map(Number);
+  if(con.length){
+    const mn=Math.min(...con),mx=Math.max(...con);
+    if(ns>mn){toast('El poste '+mn+' tiene fotos; el inicial no puede ser mayor que '+mn);return}
+    if(ne<mx){toast('El poste '+mx+' tiene fotos; el final no puede ser menor que '+mx);return}
+  }
+  S=ns;E=ne;META=m;try{localStorage.setItem('pIni',S);localStorage.setItem('pFin',E);localStorage.setItem('meta',META)}catch(e){}
   $('shSet').classList.add('hidden');renderHome();
 };
-$('bExpAll').onclick=()=>{$('eFrom').value=1;$('eTo').value=N;$('shExp').classList.remove('hidden')};
+$('bExpAll').onclick=()=>{$('eFrom').value=S;$('eTo').value=E;$('shExp').classList.remove('hidden')};
 $('eCancel').onclick=()=>$('shExp').classList.add('hidden');
 $('eGo').onclick=async()=>{
-  let a=Math.max(1,+$('eFrom').value||1),b=Math.min(N,+$('eTo').value||N);if(a>b)[a,b]=[b,a];
+  let a=Math.max(S,+$('eFrom').value||S),b=Math.min(E,+$('eTo').value||E);if(a>b)[a,b]=[b,a];
   $('shExp').classList.add('hidden');
   try{await exportRange(a,b)}catch(e){toast('Error al exportar: '+(e&&e.message||e))}
 };
 $('bExpPole').onclick=async()=>{try{await exportRange(cur,cur)}catch(e){toast('Error al exportar: '+(e&&e.message||e))}};
 $('bBack').onclick=()=>{location.hash=''};
-$('bPrev').onclick=()=>{if(cur>1)location.hash='poste-'+(cur-1);else toast('Es el primer poste')};
-$('bNext').onclick=()=>{if(cur<N)location.hash='poste-'+(cur+1);else toast('Es el último poste')};
+$('bPrev').onclick=()=>{if(cur>S)location.hash='poste-'+(cur-1);else toast('Es el primer poste')};
+$('bNext').onclick=()=>{if(cur<E)location.hash='poste-'+(cur+1);else toast('Es el último poste')};
 $('bCam').onclick=()=>{location.hash='poste-'+cur+'-cam'};
 $('bClose').onclick=()=>{location.hash='poste-'+cur};
 $('bShot').onclick=shoot;
