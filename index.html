@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>Fotos por poste</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;font-family:system-ui,-apple-system,Roboto,Arial,sans-serif;background:#f1f5f4;color:#0f172a}
+button{font:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:#0f766e;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1}
+header .sub{font-size:12px;opacity:.85}
+.hbtn{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:10px;padding:9px 12px;font-size:15px}
+main{padding:12px 12px 90px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.pole{position:relative;aspect-ratio:1;border:2px solid #cbd5d1;background:#fff;border-radius:14px;font-size:22px;font-weight:700;color:#334155;display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1}
+.pole small{font-size:11px;font-weight:600;margin-top:5px;color:#64748b}
+.pole.has{border-color:#0f766e;background:#d9f2ee;color:#0f4c46}
+.pole.has small{color:#0f766e}
+.pole.full{background:#0f766e;color:#fff;border-color:#0f766e}
+.pole.full small{color:#d9f2ee}
+.bar{display:flex;gap:8px;margin-bottom:12px}
+.btn{flex:1;border:0;border-radius:12px;padding:13px 10px;background:#0f766e;color:#fff;font-weight:600;font-size:15px}
+.btn.alt{background:#fff;color:#0f766e;border:2px solid #0f766e}
+.btn.red{background:#b91c1c}
+.big{width:100%;padding:18px;font-size:19px;border-radius:16px;margin-bottom:10px}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:14px}
+.thumbs button{padding:0;border:0;border-radius:10px;overflow:hidden;aspect-ratio:1;background:#cbd5d1;position:relative}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs span{position:absolute;left:5px;bottom:5px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:1px 6px;border-radius:8px}
+.empty{color:#64748b;text-align:center;padding:30px 10px}
+.hidden{display:none!important}
+.nav{display:flex;gap:8px;margin-top:16px}
+.overlay{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column}
+#cam video{flex:1;min-height:0;width:100%;object-fit:cover;background:#000}
+.camtop{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;display:flex;align-items:center;gap:10px;color:#fff;background:linear-gradient(#000a,#0000)}
+.camtop b{flex:1;font-size:18px}
+.camtop button{background:rgba(255,255,255,.22);color:#fff;border:0;border-radius:10px;padding:9px 13px;font-size:16px}
+.camfoot{position:absolute;bottom:0;left:0;right:0;padding:16px 12px calc(env(safe-area-inset-bottom) + 18px);display:flex;align-items:center;justify-content:space-around;background:linear-gradient(#0000,#000a)}
+.shutter{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:#ffffff55;padding:0}
+.shutter:active{background:#fff}
+.cnt{color:#fff;font-size:16px;font-weight:700;min-width:70px;text-align:center}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.flash.go{animation:fl .25s}
+@keyframes fl{0%{opacity:.8}100%{opacity:0}}
+#viewer img{flex:1;min-height:0;width:100%;object-fit:contain}
+.vbar{display:flex;gap:8px;padding:12px;background:#111}
+.vbar button{flex:1;border:0;border-radius:10px;padding:13px;font-weight:600;font-size:15px;background:#334155;color:#fff}
+.vbar .del{background:#b91c1c}
+.sheet{position:fixed;inset:0;z-index:30;background:#0008;display:flex;align-items:flex-end}
+.sheet>div{background:#fff;width:100%;border-radius:20px 20px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px)}
+.sheet h2{margin:0 0 12px;font-size:18px}
+.sheet label{display:block;font-size:14px;margin:10px 0 4px;color:#475569}
+.sheet input{width:100%;font-size:18px;padding:11px;border:2px solid #cbd5d1;border-radius:10px}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.note{font-size:13px;color:#64748b;margin:10px 0 0;line-height:1.4}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 100px);transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+
+<div id="home">
+  <header>
+    <div style="flex:1"><h1>Fotos por poste</h1><div class="sub" id="tot"></div></div>
+    <button class="hbtn" id="bSet">⚙</button>
+  </header>
+  <main>
+    <div class="bar">
+      <button class="btn" id="bExpAll">⬇ Exportar ZIP</button>
+    </div>
+    <div class="grid" id="grid"></div>
+    <p class="note">Toca un poste, abre la cámara y toma sus fotos. Cada foto lleva impresas la fecha, la hora y las coordenadas GPS (acepta el permiso de ubicación). Las fotos se guardan en este teléfono (dentro de Chrome). Exporta el ZIP seguido para tener respaldo; incluye un archivo coordenadas.csv.</p>
+  </main>
+</div>
+
+<div id="pole" class="hidden">
+  <header>
+    <button class="hbtn" id="bBack">←</button>
+    <div style="flex:1"><h1 id="pTitle"></h1><div class="sub" id="pSub"></div></div>
+  </header>
+  <main>
+    <button class="btn big" id="bCam">📷 Abrir cámara</button>
+    <div class="bar">
+      <button class="btn alt" id="bSys">Cámara del sistema</button>
+      <button class="btn alt" id="bGal">Galería</button>
+    </div>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="nav">
+      <button class="btn alt" id="bPrev">← Anterior</button>
+      <button class="btn alt" id="bNext">Siguiente →</button>
+    </div>
+    <div class="bar" style="margin-top:12px">
+      <button class="btn alt" id="bExpPole">⬇ ZIP de este poste</button>
+    </div>
+  </main>
+</div>
+
+<div id="cam" class="overlay hidden">
+  <video id="vid" playsinline muted autoplay></video>
+  <div class="flash" id="flash"></div>
+  <div class="camtop"><b id="cTitle"></b><button id="bFlip">⟲</button><button id="bClose">✕ Cerrar</button></div>
+  <div class="camfoot"><div class="cnt" id="cCnt"></div><button class="shutter" id="bShot" aria-label="Foto"></button><div class="cnt"></div></div>
+</div>
+
+<div id="viewer" class="overlay hidden">
+  <img id="vimg" alt="">
+  <div class="vbar"><button id="vClose">Cerrar</button><button class="del" id="vDel">Borrar foto</button></div>
+</div>
+
+<div id="shExp" class="sheet hidden"><div>
+  <h2>Exportar ZIP</h2>
+  <div class="row">
+    <div><label>Desde poste</label><input id="eFrom" type="number" inputmode="numeric" min="1"></div>
+    <div><label>Hasta poste</label><input id="eTo" type="number" inputmode="numeric" min="1"></div>
+  </div>
+  <p class="note">Cada poste va en su carpeta: «Poste 1», «Poste 2»… Si son muchas fotos, exporta por tandas (por ejemplo de 10 en 10 postes). El ZIP se guarda en Descargas.</p>
+  <div class="row" style="margin-top:14px"><button class="btn alt" id="eCancel">Cancelar</button><button class="btn" id="eGo">Crear ZIP</button></div>
+</div></div>
+
+<div id="shSet" class="sheet hidden"><div>
+  <h2>Ajustes</h2>
+  <label>Cantidad de postes</label>
+  <input id="sN" type="number" inputmode="numeric" min="1" max="500">
+  <label>Fotos por poste (meta)</label>
+  <input id="sM" type="number" inputmode="numeric" min="1" max="50">
+  <p class="note">La meta solo pinta el poste de verde oscuro cuando la alcanzas; no impide tomar más fotos.</p>
+  <div class="row" style="margin-top:14px"><button class="btn alt" id="sCancel">Cancelar</button><button class="btn" id="sOk">Guardar</button></div>
+</div></div>
+
+<input type="file" id="fSys" accept="image/*" capture="environment" class="hidden">
+<input type="file" id="fGal" accept="image/*" multiple class="hidden">
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+let N=60, META=10, cur=1, counts={}, db=null, stream=null, facing='environment', viewing=null, thumbUrls=[];
+
+try{N=+localStorage.getItem('nPostes')||60;META=+localStorage.getItem('meta')||10}catch(e){}
+
+/* ---------- almacenamiento (IndexedDB) ---------- */
+function openDB(){return new Promise((res,rej)=>{
+  const r=indexedDB.open('fotos-por-poste',1);
+  r.onupgradeneeded=()=>{const s=r.result.createObjectStore('fotos',{keyPath:'id',autoIncrement:true});s.createIndex('poste','poste')};
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
+})}
+const tx=(m)=>db.transaction('fotos',m).objectStore('fotos');
+const req=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const dbAdd=rec=>req(tx('readwrite').add(rec));
+const dbDel=id=>req(tx('readwrite').delete(id));
+const dbPole=async p=>{const a=await req(tx('readonly').index('poste').getAll(p));return a.sort((x,y)=>x.id-y.id)};
+async function loadCounts(){
+  counts={};
+  await new Promise((res,rej)=>{
+    const r=tx('readonly').index('poste').openKeyCursor();
+    r.onsuccess=()=>{const c=r.result;if(c){counts[c.key]=(counts[c.key]||0)+1;c.continue()}else res()};
+    r.onerror=()=>rej(r.error);
+  });
+}
+
+/* ---------- utilidades ---------- */
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
+const pad=(n,l=2)=>String(n).padStart(l,'0');
+function stamp(d){return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())}
+function fmtDate(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())}
+/* ---------- GPS ---------- */
+let gps=null,gpsErr=0,gpsId=null;
+function startGPS(){
+  if(gpsId!==null||!navigator.geolocation)return;
+  try{
+    gpsId=navigator.geolocation.watchPosition(
+      p=>{gps={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,ts:Date.now()};gpsErr=0;updCam()},
+      e=>{gpsErr=e.code;if(e.code===1)toast('Activa el permiso de ubicación para guardar coordenadas');updCam()},
+      {enableHighAccuracy:true,maximumAge:5000,timeout:30000});
+  }catch(e){}
+}
+function gpsNow(){return gps&&Date.now()-gps.ts<120000?gps:null}
+function gpsText(){const g=gpsNow();return g?'📍 ±'+Math.round(g.acc)+' m':(gpsErr===1?'📍 sin permiso':'📍 buscando…')}
+function drawStamp(c,poste,date,g,sinGps){
+  const ctx=c.getContext('2d'),w=c.width,h=c.height,fs=Math.max(14,Math.round(Math.min(w,h)/30)),pd=Math.round(fs*.6);
+  const l1='Poste '+poste+'  ·  '+fmtDate(date);
+  const l2=g?g.lat.toFixed(6)+', '+g.lon.toFixed(6)+'  (±'+Math.round(g.acc)+' m)':(sinGps||'Sin coordenadas GPS');
+  ctx.font='600 '+fs+'px sans-serif';ctx.textBaseline='top';
+  const bh=fs*2+pd*3;
+  ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,h-bh,w,bh);
+  ctx.fillStyle='#fff';ctx.fillText(l1,pd,h-bh+pd);ctx.fillText(l2,pd,h-bh+pd*2+fs);
+}
+async function shrink(file,poste,date,g,sinGps,max=2400){
+  try{
+    const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});
+    const s=Math.min(1,max/Math.max(bmp.width,bmp.height));
+    const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    drawStamp(c,poste,date,g,sinGps);
+    return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',0.88));
+  }catch(e){return file}
+}
+async function addPhoto(poste,blob,ts,g){
+  const rec={poste,blob,ts:ts||Date.now()};
+  if(g){rec.lat=g.lat;rec.lon=g.lon;rec.acc=g.acc}
+  await dbAdd(rec);
+  counts[poste]=(counts[poste]||0)+1;
+}
+
+/* ---------- pantalla principal ---------- */
+function renderHome(){
+  const g=$('grid');g.innerHTML='';
+  let total=0,done=0;
+  for(let i=1;i<=N;i++){
+    const c=counts[i]||0;total+=c;if(c>0)done++;
+    const b=document.createElement('button');
+    b.className='pole'+(c>=META?' full':c>0?' has':'');
+    b.innerHTML='<span>'+i+'</span><small>'+(c?c+' 📷':'—')+'</small>';
+    b.onclick=()=>{location.hash='poste-'+i};
+    g.appendChild(b);
+  }
+  $('tot').textContent=done+' de '+N+' postes con fotos · '+total+' fotos';
+}
+
+/* ---------- pantalla de poste ---------- */
+async function renderPole(){
+  thumbUrls.forEach(u=>URL.revokeObjectURL(u));thumbUrls=[];
+  $('pTitle').textContent='Poste '+cur;
+  const list=await dbPole(cur);
+  $('pSub').textContent=list.length+' foto'+(list.length===1?'':'s')+' (meta '+META+')';
+  const t=$('thumbs');t.innerHTML='';
+  if(!list.length){t.innerHTML='<div class="empty" style="grid-column:1/-1">Aún no hay fotos en este poste.</div>';return}
+  list.forEach((r,i)=>{
+    const u=URL.createObjectURL(r.blob);thumbUrls.push(u);
+    const b=document.createElement('button');
+    b.innerHTML='<img alt=""><span>'+(i+1)+'</span>';b.firstChild.src=u;
+    b.onclick=()=>openViewer(r,u);
+    t.appendChild(b);
+  });
+}
+
+/* ---------- navegación por hash (el botón Atrás de Android funciona) ---------- */
+function route(){
+  const m=location.hash.slice(1).match(/^poste-(\d+)(-cam)?$/);
+  if(!m){stopCam();$('pole').classList.add('hidden');$('home').classList.remove('hidden');renderHome();window.scrollTo(0,0);return}
+  cur=Math.min(Math.max(+m[1],1),N);
+  $('home').classList.add('hidden');$('pole').classList.remove('hidden');
+  renderPole();
+  if(m[2])startCam();else stopCam();
+}
+window.addEventListener('hashchange',route);
+
+/* ---------- cámara integrada ---------- */
+async function startCam(){
+  if(stream)return;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:3840},height:{ideal:2160}}});
+    const v=$('vid');v.srcObject=stream;await v.play().catch(()=>{});
+    $('cam').classList.remove('hidden');updCam();
+  }catch(e){
+    stream=null;
+    toast('No se pudo abrir la cámara integrada. Usa «Cámara del sistema».');
+    history.replaceState(null,'','#poste-'+cur);$('cam').classList.add('hidden');
+  }
+}
+function stopCam(){
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  $('vid').srcObject=null;$('cam').classList.add('hidden');
+}
+function updCam(){$('cTitle').textContent='Poste '+cur+'  '+gpsText();$('cCnt').textContent=(counts[cur]||0)+' / '+META}
+let shooting=false;
+async function shoot(){
+  if(shooting||!stream)return;shooting=true;
+  try{
+    const v=$('vid');
+    const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;
+    c.getContext('2d').drawImage(v,0,0);
+    const now=new Date(),g=gpsNow();
+    drawStamp(c,cur,now,g);
+    const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.88));
+    if(!blob)throw new Error('sin imagen');
+    await addPhoto(cur,blob,now.getTime(),g);updCam();
+    if(navigator.vibrate)navigator.vibrate(30);
+  }catch(e){toast('No se pudo guardar la foto: '+(e&&e.message||e))}
+  shooting=false;
+}
+async function flip(){
+  facing=facing==='environment'?'user':'environment';
+  stopCam();$('cam').classList.remove('hidden');await startCam();
+}
+
+/* ---------- cámara del sistema / galería ---------- */
+async function handleFiles(input,esGaleria){
+  const files=[...input.files];input.value='';
+  if(!files.length)return;
+  toast('Guardando '+files.length+' foto'+(files.length>1?'s':'')+'…');
+  let ok=0;
+  for(const f of files){
+    try{
+      const d=esGaleria&&f.lastModified?new Date(f.lastModified):new Date();
+      const g=esGaleria?null:gpsNow();
+      await addPhoto(cur,await shrink(f,cur,d,g,esGaleria?'Sin coordenadas (foto de galería)':null),d.getTime(),g);ok++;
+    }catch(e){toast('Error al guardar: '+(e&&e.message||e))}
+  }
+  toast(ok+' foto'+(ok===1?'':'s')+' guardada'+(ok===1?'':'s')+' en Poste '+cur);
+  renderPole();
+}
+
+/* ---------- visor ---------- */
+function openViewer(rec,url){viewing=rec;$('vimg').src=url;$('viewer').classList.remove('hidden')}
+function closeViewer(){$('viewer').classList.add('hidden');viewing=null}
+
+/* ---------- ZIP (sin compresión, sin librerías) ---------- */
+const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=crcT[(c^u8[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+async function makeZip(files){
+  const parts=[],central=[],enc=new TextEncoder();let offset=0,csize=0;
+  for(const f of files){
+    const data=new Uint8Array(await f.blob.arrayBuffer());
+    const crc=crc32(data),size=data.length,name=enc.encode(f.name),d=f.date;
+    const time=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+    const date=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(8,0,true);
+    lh.setUint16(10,time,true);lh.setUint16(12,date,true);lh.setUint32(14,crc,true);lh.setUint32(18,size,true);lh.setUint32(22,size,true);
+    lh.setUint16(26,name.length,true);lh.setUint16(28,0,true);
+    parts.push(lh.buffer,name,f.blob);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(10,0,true);
+    ch.setUint16(12,time,true);ch.setUint16(14,date,true);ch.setUint32(16,crc,true);ch.setUint32(20,size,true);ch.setUint32(24,size,true);
+    ch.setUint16(28,name.length,true);ch.setUint32(42,offset,true);
+    central.push(ch.buffer,name);csize+=46+name.length;
+    offset+=30+name.length+size;
+  }
+  const end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,csize,true);end.setUint32(16,offset,true);
+  return new Blob([...parts,...central,end.buffer],{type:'application/zip'});
+}
+function saveBlob(blob,name){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000);
+}
+async function exportRange(from,to){
+  const files=[],rows=['Poste,Foto,Archivo,Fecha,Hora,Latitud,Longitud,Precision_m'];
+  for(let p=from;p<=to;p++){
+    const list=await dbPole(p);
+    list.forEach((r,i)=>{
+      const d=new Date(r.ts),fn='Poste '+p+'_'+pad(i+1)+'_'+stamp(d)+'.jpg';
+      files.push({name:'Poste '+p+'/'+fn,blob:r.blob,date:d});
+      const f=fmtDate(d).split(' ');
+      rows.push([p,i+1,fn,f[0],f[1],r.lat!=null?r.lat.toFixed(6):'',r.lon!=null?r.lon.toFixed(6):'',r.acc!=null?Math.round(r.acc):''].join(','));
+    });
+  }
+  if(!files.length){toast('No hay fotos en ese rango');return}
+  files.push({name:'coordenadas.csv',blob:new Blob(['﻿'+rows.join('\r\n')],{type:'text/csv'}),date:new Date()});
+  toast('Creando ZIP con '+files.length+' fotos…');
+  const zip=await makeZip(files);
+  const nm=from===to?'Poste '+from:'Postes '+from+'-'+to;
+  saveBlob(zip,nm+' ('+stamp(new Date())+').zip');
+  toast('ZIP listo: revisa Descargas');
+}
+
+/* ---------- eventos ---------- */
+$('bSet').onclick=()=>{$('sN').value=N;$('sM').value=META;$('shSet').classList.remove('hidden')};
+$('sCancel').onclick=()=>$('shSet').classList.add('hidden');
+$('sOk').onclick=async()=>{
+  const n=Math.max(1,Math.min(500,+$('sN').value||N)),m=Math.max(1,Math.min(50,+$('sM').value||META));
+  const maxWith=Math.max(0,...Object.keys(counts).map(Number));
+  if(n<maxWith){toast('El poste '+maxWith+' tiene fotos; no puedes bajar de '+maxWith);return}
+  N=n;META=m;try{localStorage.setItem('nPostes',N);localStorage.setItem('meta',META)}catch(e){}
+  $('shSet').classList.add('hidden');renderHome();
+};
+$('bExpAll').onclick=()=>{$('eFrom').value=1;$('eTo').value=N;$('shExp').classList.remove('hidden')};
+$('eCancel').onclick=()=>$('shExp').classList.add('hidden');
+$('eGo').onclick=async()=>{
+  let a=Math.max(1,+$('eFrom').value||1),b=Math.min(N,+$('eTo').value||N);if(a>b)[a,b]=[b,a];
+  $('shExp').classList.add('hidden');
+  try{await exportRange(a,b)}catch(e){toast('Error al exportar: '+(e&&e.message||e))}
+};
+$('bExpPole').onclick=async()=>{try{await exportRange(cur,cur)}catch(e){toast('Error al exportar: '+(e&&e.message||e))}};
+$('bBack').onclick=()=>{location.hash=''};
+$('bPrev').onclick=()=>{if(cur>1)location.hash='poste-'+(cur-1);else toast('Es el primer poste')};
+$('bNext').onclick=()=>{if(cur<N)location.hash='poste-'+(cur+1);else toast('Es el último poste')};
+$('bCam').onclick=()=>{location.hash='poste-'+cur+'-cam'};
+$('bClose').onclick=()=>{location.hash='poste-'+cur};
+$('bShot').onclick=shoot;
+$('bFlip').onclick=flip;
+$('bSys').onclick=()=>$('fSys').click();
+$('bGal').onclick=()=>$('fGal').click();
+$('fSys').onchange=e=>handleFiles(e.target,false);
+$('fGal').onchange=e=>handleFiles(e.target,true);
+$('vClose').onclick=closeViewer;
+$('vDel').onclick=async()=>{
+  if(!viewing||!confirm('¿Borrar esta foto?'))return;
+  await dbDel(viewing.id);counts[cur]=Math.max(0,(counts[cur]||1)-1);
+  closeViewer();renderPole();toast('Foto borrada');
+};
+
+/* ---------- inicio ---------- */
+(async()=>{
+  try{
+    db=await openDB();await loadCounts();
+    if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  }catch(e){
+    document.body.innerHTML='<p style="padding:24px;font-size:18px">Este navegador no permite guardar fotos aquí ('+(e&&e.message||e)+'). Abre el archivo con Chrome (no desde WhatsApp ni desde una vista previa).</p>';return;
+  }
+  startGPS();
+  route();
+})();
+})();
+</script>
+</body>
+</html>
