@@ -57,6 +57,33 @@ main{padding:12px 12px 90px}
 .row{display:flex;gap:10px}
 .row>*{flex:1}
 .note{font-size:13px;color:#64748b;margin:10px 0 0;line-height:1.4}
+.pole.nocode{border-color:#dc2626}
+.pole .cd{font-size:10px;font-weight:600;margin-top:3px;color:#475569}
+.pole.full .cd{color:#d9f2ee}
+.codebox{background:#fff;border:2px solid #0f766e;border-radius:14px;padding:12px;margin-bottom:12px}
+.codebox.need{border-color:#dc2626;background:#fef2f2}
+.codebox .ct{font-size:20px;font-weight:800;color:#0f4c46;margin-bottom:8px;text-align:center}
+.codebox.need .ct{color:#b91c1c;font-size:15px}
+.codebox .big{margin-bottom:8px}
+.codebox .bar{margin-bottom:0}
+#guide{position:absolute;left:8%;right:8%;top:32%;height:28%;border:3px dashed #facc15;border-radius:12px;pointer-events:none}
+#guide span{position:absolute;top:-30px;left:0;right:0;text-align:center;color:#facc15;font-weight:700;font-size:15px;text-shadow:0 1px 3px #000}
+#cPrev{width:100%;max-height:34vh;object-fit:contain;border-radius:10px;background:#000;display:block}
+#cIn{font-size:26px!important;font-weight:800;text-align:center;letter-spacing:2px}
+.thumbs .cod{background:#b45309}
+.sec{margin-top:18px;font-size:16px;font-weight:700;color:#0f4c46;display:flex;align-items:center;gap:8px}
+.sec span{font-size:13px;font-weight:600;color:#64748b}
+.gpsrow{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:#475569}
+.gpsrow b{flex:1;font-weight:600}
+.gpsrow button{border:2px solid #0f766e;background:#fff;color:#0f766e;border-radius:10px;padding:7px 10px;font-weight:600;font-size:13px}
+#rFil{width:100%;font-size:16px;padding:10px;border:2px solid #cbd5d1;border-radius:10px;margin-top:8px}
+.rlist{margin-top:8px;display:flex;flex-direction:column;gap:5px}
+.rub{display:flex;align-items:center;gap:6px;background:#fff;border:2px solid #e2e8f0;border-radius:10px;padding:4px 4px 4px 10px}
+.rub.on{border-color:#0f766e;background:#d9f2ee}
+.rub .nm{flex:1;font-size:14px;padding:8px 0;line-height:1.25}
+.rub .q{min-width:30px;text-align:center;font-weight:700;font-size:16px;color:#0f4c46}
+.rub button{width:40px;height:40px;border:0;border-radius:9px;background:#e2e8f0;font-size:20px;font-weight:700;color:#0f172a}
+.rub.on button{background:#0f766e;color:#fff}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 100px);transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
 #toast.on{opacity:1}
 </style>
@@ -71,6 +98,7 @@ main{padding:12px 12px 90px}
   <main>
     <div class="bar">
       <button class="btn" id="bExpAll">⬇ Exportar ZIP</button>
+      <button class="btn alt" id="bCsv">⬇ CSV rubros</button>
     </div>
     <div class="grid" id="grid"></div>
     <p class="note">Toca un poste, abre la cámara y toma sus fotos. Cada foto lleva impresas la fecha, la hora y las coordenadas GPS (acepta el permiso de ubicación). Las fotos se guardan en este teléfono (dentro de Chrome). Exporta el ZIP seguido para tener respaldo; incluye un archivo coordenadas.csv.</p>
@@ -83,12 +111,28 @@ main{padding:12px 12px 90px}
     <div style="flex:1"><h1 id="pTitle"></h1><div class="sub" id="pSub"></div></div>
   </header>
   <main>
+    <div class="codebox" id="codeBox">
+      <div class="ct" id="codeTxt"></div>
+      <button class="btn big" id="bCod">🔢 Foto del número de poste</button>
+      <div class="bar">
+        <button class="btn alt" id="bCodSys">Cámara del sistema</button>
+        <button class="btn alt" id="bCodEdit">✏ Corregir número</button>
+      </div>
+    </div>
+    <div id="afterCode">
     <button class="btn big" id="bCam">📷 Abrir cámara</button>
     <div class="bar">
       <button class="btn alt" id="bSys">Cámara del sistema</button>
       <button class="btn alt" id="bGal">Galería</button>
     </div>
+    </div>
     <div class="thumbs" id="thumbs"></div>
+    <div id="afterCode2">
+    <div class="gpsrow"><b id="pGps"></b><button id="bFix">📍 Fijar ubicación</button></div>
+    <div class="sec">Rubros del poste <span id="rCnt"></span></div>
+    <input id="rFil" type="search" placeholder="Buscar rubro (ej. tensor, ES041, poste)…" autocomplete="off">
+    <div class="rlist" id="rList"></div>
+    </div>
     <div class="nav">
       <button class="btn alt" id="bPrev">← Anterior</button>
       <button class="btn alt" id="bNext">Siguiente →</button>
@@ -102,6 +146,7 @@ main{padding:12px 12px 90px}
 <div id="cam" class="overlay hidden">
   <video id="vid" playsinline muted autoplay></video>
   <div class="flash" id="flash"></div>
+  <div id="guide" class="hidden"><span>Encuadra el número del poste aquí</span></div>
   <div class="camtop"><b id="cTitle"></b><button id="bFlip">⟲</button><button id="bClose">✕ Cerrar</button></div>
   <div class="camfoot"><div class="cnt" id="cCnt"></div><button class="shutter" id="bShot" aria-label="Foto"></button><div class="cnt"></div></div>
 </div>
@@ -133,6 +178,16 @@ main{padding:12px 12px 90px}
   <div class="row" style="margin-top:14px"><button class="btn alt" id="sCancel">Cancelar</button><button class="btn" id="sOk">Guardar</button></div>
 </div></div>
 
+<div id="shCod" class="sheet hidden"><div>
+  <h2 id="cHead">Número del poste</h2>
+  <img id="cPrev" alt="">
+  <label id="cMsg">Escribe el número que se ve en la foto</label>
+  <input id="cIn" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej. 458597">
+  <p class="note">Revisa que el número coincida con la foto. Se guardará como <b id="cLbl"></b> (nombre de la carpeta y de la columna del Excel).</p>
+  <div class="row" style="margin-top:14px"><button class="btn alt" id="cCancel">Cancelar</button><button class="btn" id="cOk">Confirmar</button></div>
+</div></div>
+
+<input type="file" id="fCod" accept="image/*" capture="environment" class="hidden">
 <input type="file" id="fSys" accept="image/*" capture="environment" class="hidden">
 <input type="file" id="fGal" accept="image/*" multiple class="hidden">
 <div id="toast"></div>
@@ -165,6 +220,34 @@ async function loadCounts(){
     r.onerror=()=>rej(r.error);
   });
 }
+
+/* ---------- rubros por poste (se guardan en localStorage) ---------- */
+const RUBROS=['Tendido ACSR #2','Tendido ACSR #1/0','Tendido ACSR #3/0','Reutiliz. ACSR #4','Reutiliz. ACSR #2','Reutiliz. ACSR #1/0','Reutiliz. ACSR #2/0','Tendido dúplex 2x4','D-M tendido dúplex 2x4','Tendido preensamblado 2x50+N50',
+'Est. UP (1CP)','Est. UP2 (1CA)','Est. UR (1CR)','Est. UR2 (1CD)','Est. VP (3VP)','Est. VP2 (3VA)','Est. VR2 (3VD)','Est. SC (3SP)','Est. AC (3SA)','Est. RRC (3SD)','Est. RC (3SR)','Est. UP2-V (1VA)',
+'Replanteo','Est. ES041 (1EP)','D-M Est. ES041','Est. ES043 (3EP)','Est. 2(ES041)','Est. 3(ES041)','D-M Est. 3(ES041)','Est. 2ES041 (1ED)','Est. 2(2ES041)','Est. 3(2ES041)','Est. ES043-V (3OP)','Est. 2ES043',
+'D-M luminaria Na 150W','D-M luminaria Na 100W','D-M luminaria Na 150W DNP','Luminaria LED 288W vía M3',
+'Reconexión medidor concentrado','Sustitución cable medidor concentrado','Centralización 2 medidores','Reconexión medidor disperso','Caja derivación acometidas','Medidor bifásico centralizado','Inspección instalación medidores',
+'Pintura código poste','Poste fibra 12m (suministro)','Poste H.A. 12m (suministro)','Poste H.A. autosoportante 12m (suministro)','Izado poste H.A. ≤12m (máquina)','D-M izado poste H.A. ≤12m','Izado poste fibra ≤12m','Izado poste autosoportante ≤14m',
+'Excavación terreno normal','Excavación terreno rocoso','Desbroce franja densa (km)','Piedra para poste ≤12m','Piedra para tensor',
+'Seccionamiento 1F (S1)','D-M seccionamiento 1F (S1)','Seccionamiento 3F (S3)','Puesta a tierra con varilla',
+'Tensor TTD','Tensor TP','Tensor TPD','Tensor TT en AT','Tensor TT en BT','Retacado de anclas',
+'Transformador 1F 10kVA autoprotegido','D-M transformador 1F 10kVA','D-M transformador 1F 15kVA',
+'Reposición vereda (replantillo 15cm)','Rotura de vereda','Reposición losa vereda e=7cm',
+'Retención preformada #2','Retención preformada #1/0','Retención preformada #2/0','Retención preformada #3/0','Aislador espiga ANSI 56-1','Cable THHN #8',
+'Conector dentado AP 10/95','Conector estanco acometida 16/95','Conector estanco puente 25/95','Conector estanco trafo 35/150','Cable antifraude triplex 3x6',
+'Abrazadera doble ojal 160mm','Pinza retención acometida','Empalme preensamblado 2F3C','Capuchón punta terminal'];
+let RUB={},LOC={},CODE={};
+try{RUB=JSON.parse(localStorage.getItem('rubrosPoste')||'{}');LOC=JSON.parse(localStorage.getItem('ubicPoste')||'{}');CODE=JSON.parse(localStorage.getItem('codigoPoste')||'{}')}catch(e){}
+function saveCode(){try{localStorage.setItem('codigoPoste',JSON.stringify(CODE))}catch(e){toast('No se pudo guardar: '+e.message)}}
+/* nombre del poste: P26-458597 (o P26-SIN NUMERO si falta la foto del número) */
+const lbl=p=>'P'+p+'-'+(CODE[p]||'SIN NUMERO');
+
+function saveRub(){try{localStorage.setItem('rubrosPoste',JSON.stringify(RUB))}catch(e){toast('No se pudo guardar: '+e.message)}}
+function saveLoc(){try{localStorage.setItem('ubicPoste',JSON.stringify(LOC))}catch(e){}}
+const nRub=p=>Object.keys(RUB[p]||{}).length;
+function setQty(p,r,q){RUB[p]=RUB[p]||{};if(q>0)RUB[p][r]=q;else delete RUB[p][r];if(!nRub(p))delete RUB[p];saveRub()}
+/* coordenada del poste: la fijada a mano, o la de la foto con mejor precisión */
+function setLocIfBetter(p,g){if(!g)return;const o=LOC[p];if(!o||o.auto&&g.acc<o.acc){LOC[p]={lat:g.lat,lon:g.lon,acc:g.acc,auto:true};saveLoc()}}
 
 /* ---------- utilidades ---------- */
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
@@ -203,9 +286,10 @@ async function shrink(file,poste,date,g,sinGps,max=2400){
     return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',0.88));
   }catch(e){return file}
 }
-async function addPhoto(poste,blob,ts,g){
+async function addPhoto(poste,blob,ts,g,tipo){
   const rec={poste,blob,ts:ts||Date.now()};
-  if(g){rec.lat=g.lat;rec.lon=g.lon;rec.acc=g.acc}
+  if(tipo)rec.tipo=tipo;
+  if(g){rec.lat=g.lat;rec.lon=g.lon;rec.acc=g.acc;setLocIfBetter(poste,g)}
   await dbAdd(rec);
   counts[poste]=(counts[poste]||0)+1;
 }
@@ -215,10 +299,10 @@ function renderHome(){
   const g=$('grid');g.innerHTML='';
   let total=0,done=0;
   for(let i=S;i<=E;i++){
-    const c=counts[i]||0;total+=c;if(c>0)done++;
+    const c=counts[i]||0,nr=nRub(i);total+=c;if(c>0)done++;
     const b=document.createElement('button');
-    b.className='pole'+(c>=META?' full':c>0?' has':'');
-    b.innerHTML='<span>'+i+'</span><small>'+(c?c+' 📷':'—')+'</small>';
+    b.className='pole'+(c>=META?' full':c>0||nr>0?' has':'')+((c||nr)&&!CODE[i]?' nocode':'');
+    b.innerHTML='<span>'+i+'</span><small>'+(c||nr?(c?c+'📷':'')+(c&&nr?' ':'')+(nr?nr+'✓':''):'—')+'</small><div class="cd">'+(CODE[i]||((c||nr)?'⚠ sin N°':''))+'</div>';
     b.onclick=()=>{location.hash='poste-'+i};
     g.appendChild(b);
   }
@@ -228,23 +312,70 @@ function renderHome(){
 /* ---------- pantalla de poste ---------- */
 async function renderPole(){
   thumbUrls.forEach(u=>URL.revokeObjectURL(u));thumbUrls=[];
-  $('pTitle').textContent='Poste '+cur;
+  const has=!!CODE[cur];
+  $('pTitle').textContent=has?lbl(cur):'Poste '+cur;
+  $('codeBox').classList.toggle('need',!has);
+  $('codeTxt').textContent=has?'N° '+CODE[cur]:'Primero toma la foto del número del poste';
+  $('bCod').textContent=has?'🔢 Repetir foto del número':'🔢 Foto del número de poste';
+  $('bCodEdit').classList.toggle('hidden',!has);
+  $('afterCode').classList.toggle('hidden',!has);
+  $('afterCode2').classList.toggle('hidden',!has);
   const list=await dbPole(cur);
   $('pSub').textContent=list.length+' foto'+(list.length===1?'':'s')+' (meta '+META+')';
   const t=$('thumbs');t.innerHTML='';
+  renderLoc();renderRub();
   if(!list.length){t.innerHTML='<div class="empty" style="grid-column:1/-1">Aún no hay fotos en este poste.</div>';return}
   list.forEach((r,i)=>{
     const u=URL.createObjectURL(r.blob);thumbUrls.push(u);
     const b=document.createElement('button');
-    b.innerHTML='<img alt=""><span>'+(i+1)+'</span>';b.firstChild.src=u;
+    b.innerHTML='<img alt=""><span'+(r.tipo==='codigo'?' class="cod">🔢 N°':'>'+(i+1))+'</span>';b.firstChild.src=u;
     b.onclick=()=>openViewer(r,u);
     t.appendChild(b);
   });
 }
 
+function renderLoc(){
+  const l=LOC[cur];
+  $('pGps').textContent=l?'📍 '+l.lat.toFixed(6)+', '+l.lon.toFixed(6)+' (±'+Math.round(l.acc)+' m'+(l.auto?', de foto':'')+')':'📍 Sin coordenada todavía';
+}
+function renderRub(){
+  const box=$('rList'),f=$('rFil').value.trim().toLowerCase(),sel=RUB[cur]||{};
+  $('rCnt').textContent=nRub(cur)?'· '+nRub(cur)+' marcados':'';
+  box.innerHTML='';
+  // los marcados primero, luego el resto en el orden de la lista
+  const ord=RUBROS.filter(r=>sel[r]).concat(RUBROS.filter(r=>!sel[r]));
+  ord.forEach(r=>{
+    if(f&&!r.toLowerCase().includes(f))return;
+    const q=sel[r]||0,d=document.createElement('div');
+    d.className='rub'+(q?' on':'');
+    d.innerHTML='<div class="nm"></div>'+(q?'<button data-a="-">−</button><div class="q">'+q+'</div>':'')+'<button data-a="+">+</button>';
+    d.firstChild.textContent=r;
+    d.firstChild.onclick=()=>{setQty(cur,r,q?0:1);renderRub()};
+    d.querySelectorAll('button').forEach(b=>b.onclick=()=>{setQty(cur,r,q+(b.dataset.a==='+'?1:-1));renderRub()});
+    box.appendChild(d);
+  });
+  if(!box.children.length)box.innerHTML='<div class="empty">Ningún rubro coincide.</div>';
+}
+
+/* ---------- CSV transpuesto: postes en columnas, rubros en filas ---------- */
+function csvCell(v){v=v==null?'':String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function buildCsv(from,to){
+  const ps=[];for(let p=from;p<=to;p++)ps.push(p);
+  const rows=[];
+  rows.push(['RUBRO'].concat(ps.map(lbl)));
+  rows.push(['COORDENADA'].concat(ps.map(p=>LOC[p]?LOC[p].lat.toFixed(6)+', '+LOC[p].lon.toFixed(6):'')));
+  RUBROS.forEach(r=>rows.push([r].concat(ps.map(p=>RUB[p]&&RUB[p][r]?RUB[p][r]:''))));
+  // rubros guardados que ya no estén en la lista (por si se cambia la lista)
+  const extra=new Set();ps.forEach(p=>Object.keys(RUB[p]||{}).forEach(r=>{if(!RUBROS.includes(r))extra.add(r)}));
+  extra.forEach(r=>rows.push([r].concat(ps.map(p=>RUB[p]&&RUB[p][r]?RUB[p][r]:''))));
+  return new Blob(['﻿sep=;\r\n'+rows.map(x=>x.map(csvCell).join(';')).join('\r\n')],{type:'text/csv'});
+}
+
 /* ---------- navegación por hash (el botón Atrás de Android funciona) ---------- */
 function route(){
-  const m=location.hash.slice(1).match(/^poste-(\d+)(-cam)?$/);
+  const m=location.hash.slice(1).match(/^poste-(\d+)(-cam|-cod)?$/);
+  codeMode=!!(m&&m[2]==='-cod');$('guide').classList.toggle('hidden',!codeMode);
+  if(m&&m[2]==='-cam'&&!CODE[Math.min(Math.max(+m[1],S),E)]){toast('Primero la foto del número del poste');history.replaceState(null,'','#poste-'+m[1]);m[2]=undefined}
   if(!m){stopCam();$('pole').classList.add('hidden');$('home').classList.remove('hidden');renderHome();window.scrollTo(0,0);return}
   cur=Math.min(Math.max(+m[1],S),E);
   $('home').classList.add('hidden');$('pole').classList.remove('hidden');
@@ -270,7 +401,8 @@ function stopCam(){
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
   $('vid').srcObject=null;$('cam').classList.add('hidden');
 }
-function updCam(){$('cTitle').textContent='Poste '+cur+'  '+gpsText();$('cCnt').textContent=(counts[cur]||0)+' / '+META}
+let codeMode=false;
+function updCam(){$('cTitle').textContent=(codeMode?'N° del poste '+cur:lbl(cur))+'  '+gpsText();$('cCnt').textContent=codeMode?'':(counts[cur]||0)+' / '+META}
 let shooting=false;
 async function shoot(){
   if(shooting||!stream)return;shooting=true;
@@ -279,6 +411,16 @@ async function shoot(){
     const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;
     c.getContext('2d').drawImage(v,0,0);
     const now=new Date(),g=gpsNow();
+    if(codeMode){
+      drawStamp(c,cur,now,g);
+      const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.9));
+      if(!blob)throw new Error('sin imagen');
+      await addPhoto(cur,blob,now.getTime(),g,'codigo');
+      if(navigator.vibrate)navigator.vibrate(30);
+      location.hash='poste-'+cur;
+      openCode(blob);
+      shooting=false;return;
+    }
     drawStamp(c,cur,now,g);
     const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
     const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.88));
@@ -308,6 +450,29 @@ async function handleFiles(input,esGaleria){
   }
   toast(ok+' foto'+(ok===1?'':'s')+' guardada'+(ok===1?'':'s')+' en Poste '+cur);
   renderPole();
+}
+
+/* ---------- confirmar número del poste ---------- */
+let codUrl=null;
+function showCodLbl(){const v=$('cIn').value.replace(/\s+/g,'').toUpperCase();$('cLbl').textContent='P'+cur+'-'+(v||'…')}
+/* blob = foto del número recién tomada; sin blob = corregir el número de un poste que ya tiene foto */
+async function openCode(blob){
+  if(codUrl)URL.revokeObjectURL(codUrl);codUrl=null;
+  if(!blob){const f=(await dbPole(cur)).filter(r=>r.tipo==='codigo').pop();if(f)blob=f.blob}
+  if(blob)codUrl=URL.createObjectURL(blob);
+  $('cPrev').classList.toggle('hidden',!codUrl);if(codUrl)$('cPrev').src=codUrl;
+  $('cHead').textContent='Número del poste '+cur;
+  $('cMsg').textContent='Escribe el número que se ve en la foto';
+  $('cIn').value=CODE[cur]||'';showCodLbl();
+  $('shCod').classList.remove('hidden');
+  setTimeout(()=>$('cIn').focus(),150);
+}
+async function handleCodFile(input){
+  const f=input.files[0];input.value='';if(!f)return;
+  const d=new Date(),g=gpsNow();
+  const blob=await shrink(f,cur,d,g,null);
+  await addPhoto(cur,blob,d.getTime(),g,'codigo');
+  renderPole();openCode(blob);
 }
 
 /* ---------- visor ---------- */
@@ -345,21 +510,26 @@ function saveBlob(blob,name){
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000);
 }
 async function exportRange(from,to){
-  const files=[],rows=['Poste,Foto,Archivo,Fecha,Hora,Latitud,Longitud,Precision_m'];
+  const files=[],rows=['Poste,Numero,Foto,Archivo,Fecha,Hora,Latitud,Longitud,Precision_m'];
+  let sinNum=0;
   for(let p=from;p<=to;p++){
     const list=await dbPole(p);
+    if((list.length||nRub(p))&&!CODE[p])sinNum++;
+    let k=0;
     list.forEach((r,i)=>{
-      const d=new Date(r.ts),fn='Poste '+p+'_'+pad(i+1)+'_'+stamp(d)+'.jpg';
-      files.push({name:'Poste '+p+'/'+fn,blob:r.blob,date:d});
+      const d=new Date(r.ts),L=lbl(p),fn=r.tipo==='codigo'?L+'_00_NUMERO_'+stamp(d)+'.jpg':L+'_'+pad(++k)+'_'+stamp(d)+'.jpg';
+      files.push({name:L+'/'+fn,blob:r.blob,date:d});
       const f=fmtDate(d).split(' ');
-      rows.push([p,i+1,fn,f[0],f[1],r.lat!=null?r.lat.toFixed(6):'',r.lon!=null?r.lon.toFixed(6):'',r.acc!=null?Math.round(r.acc):''].join(','));
+      rows.push([p,CODE[p]||'',r.tipo==='codigo'?'numero':k,fn,f[0],f[1],r.lat!=null?r.lat.toFixed(6):'',r.lon!=null?r.lon.toFixed(6):'',r.acc!=null?Math.round(r.acc):''].join(','));
     });
   }
   if(!files.length){toast('No hay fotos en ese rango');return}
-  files.push({name:'coordenadas.csv',blob:new Blob(['﻿'+rows.join('\r\n')],{type:'text/csv'}),date:new Date()});
+  if(sinNum&&!confirm(sinNum+' poste(s) de este rango no tienen la foto del número y saldrán como «SIN NUMERO». ¿Exportar igual?'))return;
+  files.push({name:'rubros_por_poste.csv',blob:buildCsv(from,to),date:new Date()});
+  files.push({name:'coordenadas_fotos.csv',blob:new Blob(['﻿'+rows.join('\r\n')],{type:'text/csv'}),date:new Date()});
   toast('Creando ZIP con '+files.length+' fotos…');
   const zip=await makeZip(files);
-  const nm=from===to?'Poste '+from:'Postes '+from+'-'+to;
+  const nm=from===to?lbl(from):'Postes '+from+'-'+to;
   saveBlob(zip,nm+' ('+stamp(new Date())+').zip');
   toast('ZIP listo: revisa Descargas');
 }
@@ -387,6 +557,27 @@ $('eGo').onclick=async()=>{
   try{await exportRange(a,b)}catch(e){toast('Error al exportar: '+(e&&e.message||e))}
 };
 $('bExpPole').onclick=async()=>{try{await exportRange(cur,cur)}catch(e){toast('Error al exportar: '+(e&&e.message||e))}};
+$('bCsv').onclick=()=>{saveBlob(buildCsv(S,E),'Rubros postes '+S+'-'+E+' ('+stamp(new Date())+').csv');toast('CSV listo: revisa Descargas')};
+$('rFil').oninput=renderRub;
+$('bCod').onclick=()=>{location.hash='poste-'+cur+'-cod'};
+$('bCodSys').onclick=()=>$('fCod').click();
+$('fCod').onchange=e=>handleCodFile(e.target).catch(er=>toast('Error: '+(er&&er.message||er)));
+$('bCodEdit').onclick=()=>openCode(null);
+$('cIn').oninput=showCodLbl;
+$('cCancel').onclick=()=>{$('shCod').classList.add('hidden');renderPole()};
+$('cOk').onclick=()=>{
+  const v=$('cIn').value.replace(/\s+/g,'').toUpperCase().replace(/[^0-9A-Z]/g,'');
+  if(!v){toast('Escribe el número del poste');return}
+  const dup=Object.keys(CODE).find(p=>+p!==cur&&CODE[p]===v);
+  if(dup&&!confirm('El número '+v+' ya está en el poste '+dup+'. ¿Guardar igual?'))return;
+  CODE[cur]=v;saveCode();$('shCod').classList.add('hidden');renderPole();toast('Guardado como '+lbl(cur));
+};
+$('bFix').onclick=()=>{
+  const g=gpsNow();
+  if(!g){toast(gpsErr===1?'Activa el permiso de ubicación':'Aún buscando GPS, espera unos segundos');startGPS();return}
+  if(LOC[cur]&&!LOC[cur].auto&&!confirm('Este poste ya tiene ubicación fijada. ¿Reemplazarla?'))return;
+  LOC[cur]={lat:g.lat,lon:g.lon,acc:g.acc,auto:false};saveLoc();renderLoc();toast('Ubicación guardada (±'+Math.round(g.acc)+' m)');
+};
 $('bBack').onclick=()=>{location.hash=''};
 $('bPrev').onclick=()=>{if(cur>S)location.hash='poste-'+(cur-1);else toast('Es el primer poste')};
 $('bNext').onclick=()=>{if(cur<E)location.hash='poste-'+(cur+1);else toast('Es el último poste')};
@@ -409,6 +600,8 @@ $('vDel').onclick=async()=>{
 (async()=>{
   try{
     db=await openDB();await loadCounts();
+    // coordenadas de fotos tomadas antes de esta versión
+    await new Promise(res=>{const r=tx('readonly').openCursor();r.onsuccess=()=>{const c=r.result;if(!c)return res();const v=c.value;if(v.lat!=null)setLocIfBetter(v.poste,{lat:v.lat,lon:v.lon,acc:v.acc||9999});c.continue()};r.onerror=()=>res()});
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   }catch(e){
     document.body.innerHTML='<p style="padding:24px;font-size:18px">Este navegador no permite guardar fotos aquí ('+(e&&e.message||e)+'). Abre el archivo con Chrome (no desde WhatsApp ni desde una vista previa).</p>';return;
