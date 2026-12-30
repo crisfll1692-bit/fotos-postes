@@ -94,6 +94,11 @@ main{padding:12px 12px 90px}
 .med{display:flex;align-items:center;gap:6px;border:1px solid #ddd;border-radius:10px;padding:6px 8px;margin:6px 0;background:#fff}
 .med b{flex:0 0 auto;font-size:16px}.med input{flex:1;min-width:0;font-size:14px;padding:6px;border:1px solid #ccc;border-radius:8px}
 .med button{flex:0 0 auto;border:0;border-radius:8px;padding:8px 10px;font-size:15px;background:#1d6fd6;color:#fff}.med button.x{background:#c0392b}
+.cerca{background:#fff;border:2px solid #0f766e;border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.cerca .ct{font-size:15px;font-weight:700;color:#0f4c46;margin-bottom:6px}
+.cerca button{display:flex;width:100%;align-items:center;gap:8px;text-align:left;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;padding:9px 10px;margin-top:6px;font-size:15px;color:#0f172a}
+.cerca button b{font-size:18px;min-width:52px}.cerca button span{flex:1}.cerca button small{color:#64748b}
+.cerca .ex{background:#fff7ed;border-color:#fed7aa}
 </style>
 </head>
 <body>
@@ -104,12 +109,16 @@ main{padding:12px 12px 90px}
     <button class="hbtn" id="bSet">⚙</button>
   </header>
   <main>
+    <div class="cerca" id="cerca"><div class="ct" id="ceT">📍 Buscando tu ubicación…</div><div id="ceL"></div></div>
     <div class="bar">
       <button class="btn" id="bExpAll">⬇ Exportar ZIP</button>
       <button class="btn alt" id="bCsv">⬇ CSV rubros</button>
     </div>
     <div class="grid" id="grid"></div>
-    <p class="note">Toca un poste, abre la cámara y toma sus fotos. Cada foto lleva impresas la fecha, la hora y las coordenadas GPS (acepta el permiso de ubicación). Las fotos se guardan en este teléfono (dentro de Chrome), aparte de las de Obra 1. Exporta el ZIP seguido para tener respaldo; incluye un archivo coordenadas.csv.</p>
+    <div class="sec" style="margin-top:16px">Postes nuevos del levantamiento <span id="gCnt"></span></div>
+    <button class="btn big" id="bNuevo">＋ Poste nuevo</button>
+    <div class="grid" id="gGrid" style="margin-top:10px"></div>
+    <p class="note">Para un poste que no está en la lista, usa «＋ Poste nuevo»: se numera P1, P2… y guarda tu ubicación. Arriba salen los 3 postes más cercanos según tu GPS (ubicación del plano de Capzha V3); toca uno para abrirlo. Toca un poste, abre la cámara y toma sus fotos. Cada foto lleva impresas la fecha, la hora y las coordenadas GPS (acepta el permiso de ubicación). Las fotos se guardan en este teléfono (dentro de Chrome), aparte de las de Obra 1. Exporta el ZIP seguido para tener respaldo; incluye un archivo coordenadas.csv.</p>
   </main>
 </div>
 
@@ -257,7 +266,15 @@ const PLA1={"1":{"22":1.16}};
 const NUM={"1":"459332","2":"297448","3":"297451","27":"448361"};
 const PL=["P1e", "P2e", "P3e", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13", "P14", "P15", "P16", "P17", "P18", "P19", "P20", "P21", "P22", "P23", "P24", "P25", "P26", "P27e", "P28", "P29", "P30", "P31", "P32"];
 const INFO={"1":["","","",""],"2":["","","2(1ED)","TAD-TS"],"3":["","1CR","1ED",""],"4":["C12","1CR+1CR","2(1EP)","TAV-TD"],"5":["C12","1CA","2(1EP)","TAV-TD"],"6":["C12","1CA","2(1EP)","TAV-TD"],"7":["C12","1CA","2(1EP)","TAV-TD"],"8":["C12","1CA","2(1EP)","TAV-TD"],"9":["C12","1CA","1ED+1EP","TAV-TS+2(TAD-TS)"],"10":["C12","1CD","2(1EP)","TAV-TD+2(TAV-TS)"],"11":["C12","1CA","2(1EP)","TAV-TS"],"12":["C12","1CA","2(1EP)","TAV-PD"],"13":["C12","","","TAD-TS"],"14":["C12","1CP","2(1EP)",""],"15":["C12","1CP","2(1EP)",""],"16":["C12","1CP","2(1EP)",""],"17":["C12","1CR+1CR","2(1EP)","TAV-TD+TAV-TS"],"18":["C12","1CA","2(1EP)","TAV-TS"],"19":["C12","1CA","2(1EP)","TAV-TS"],"20":["C12","1CA","2(1EP)","TAV-PS"],"21":["C12","","","TAD-TS"],"22":["C12","1CP","2(1EP)",""],"23":["C12","1CP","2(1EP)",""],"24":["C12","1CA","1EP+1ED","TAV-TD"],"25":["C12","1CA","2(1EP)","TAV-TD"],"26":["C12","1CR","1ED+1ER","TAV-TD+TAD-TS"],"27":["","","1EP","TAD-TS"],"28":["C12","","1EP","TAD-TS"],"29":["FV_C12","","1EP","TAD-TS"],"30":["FV_C12","","1ER","TAD-TS"],"31":["FV_C12","","1EP",""],"32":["FV_C12","","1ER","TAD-TS"]};
-const pl=p=>PL[p-1]||('P'+p);
+let NUEVOS=0;try{NUEVOS=+localStorage.getItem('cz-nuevos')||0}catch(e){}
+const G0=1000,isG=p=>p>G0;
+const GEN=()=>{const a=[];for(let i=1;i<=NUEVOS;i++)a.push(G0+i);return a};
+const pl=p=>isG(p)?'P'+(p-G0):(PL[p-1]||('P'+p));
+const clampP=n=>isG(n)&&n<=G0+NUEVOS?n:Math.min(Math.max(n,S),E);
+const POS={"4":[-2.889438,-78.762858],"1":[-2.889779,-78.764393],"2":[-2.889699,-78.764019],"3":[-2.88958,-78.763462],"5":[-2.889552,-78.763105],"6":[-2.889722,-78.763347],"7":[-2.889994,-78.763528],"8":[-2.890273,-78.763645],"9":[-2.890624,-78.76378],"10":[-2.890919,-78.763786],"11":[-2.891242,-78.763783],"12":[-2.891592,-78.76374],"14":[-2.891895,-78.763732],"15":[-2.892203,-78.763754],"16":[-2.89254,-78.763749],"17":[-2.89293,-78.763746],"18":[-2.892679,-78.763561],"19":[-2.892388,-78.763449],"20":[-2.89207,-78.76333],"22":[-2.891769,-78.763258],"23":[-2.891455,-78.763176],"24":[-2.891157,-78.763098],"25":[-2.890856,-78.762966],"26":[-2.890673,-78.762758],"27":[-2.890773,-78.762514],"28":[-2.890602,-78.762293],"29":[-2.890533,-78.761901],"30":[-2.890266,-78.761685],"31":[-2.890446,-78.762454],"32":[-2.89012,-78.762017]};
+const EXT=[[-2.888661,-78.763059,"326566","3(1EP)e+3EPe"],[-2.888574,-78.762757,"286065","3EPe"],[-2.888325,-78.76224,"286153","3(1EP)e+1EPe"],[-2.888454,-78.760925,"286291","2(1ER)e"],[-2.88788,-78.761675,"285653","2(1ER)e"],[-2.888145,-78.763175,"285763","3EPe"],[-2.887814,-78.763273,"286120","3EPe"],[-2.887002,-78.763119,"286405","3(1EP)e"],[-2.886152,-78.762966,"286293","3(1ER)e"],[-2.893691,-78.761607,"284286","1CRe+1CR 3(1EP)e+2(1EP)e"],[-2.894613,-78.762052,"278917","2(1EP)"],[-2.89344,-78.761273,"284357","1CAe 3(1EP)e"],[-2.893342,-78.762023,"55357","3(1EP)e"],[-2.893477,-78.762525,"278965","3EP"],[-2.894422,-78.762701,"497342","1CR+1CR 1ER+1ER+1ER"],[-2.890581,-78.762888,"639995","1CR 1ED+1ER+1ER"],[-2.889716,-78.763438,"286183","3ED"],[-2.890076,-78.763719,"285651","3EPe"],[-2.891122,-78.763917,"286292","3ERe"]];
+const TRAFO=[-2.889425, -78.763611];
+
 const refQ=(T,p,r)=>(T[p]||{})[RUBROS.indexOf(r)]||0;
 const fmtQ=q=>String(q).replace('.',',');
 let RUB={},LOC={},CODE={};
@@ -320,11 +337,37 @@ function startGPS(){
   if(gpsId!==null||!navigator.geolocation)return;
   try{
     gpsId=navigator.geolocation.watchPosition(
-      p=>{gps={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,ts:Date.now()};gpsErr=0;updCam()},
+      p=>{gps={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,ts:Date.now()};gpsErr=0;updCam();updNear(false)},
       e=>{gpsErr=e.code;if(e.code===1)toast('Activa el permiso de ubicación para guardar coordenadas');updCam()},
       {enableHighAccuracy:true,maximumAge:5000,timeout:30000});
   }catch(e){}
 }
+/* ---------- postes más cercanos (ubicación tomada del plano de Capzha V3) ---------- */
+const RUMBO=['norte','noreste','este','sureste','sur','suroeste','oeste','noroeste'];
+function rel(g,q){const k=Math.PI/180,x=(q[1]-g.lon)*k*Math.cos(g.lat*k)*6371000,y=(q[0]-g.lat)*k*6371000;
+  return {d:Math.hypot(x,y),r:RUMBO[Math.round(((Math.atan2(x,y)/k)+360)%360/45)%8]}}
+let lastNear=0;
+function updNear(force){
+  const box=$('cerca');if(!box||$('home').classList.contains('hidden'))return;
+  const g=gpsNow();
+  if(!g){$('ceT').textContent=gpsErr===1?'📍 Activa el permiso de ubicación para ver el poste más cercano':'📍 Buscando tu ubicación…';$('ceL').innerHTML='';return}
+  if(!force&&Date.now()-lastNear<3000)return;lastNear=Date.now();
+  const L=[];
+  for(const p in POS){const q=LOC[p]&&!LOC[p].auto?[LOC[p].lat,LOC[p].lon]:POS[p];L.push({p:+p,...rel(g,q)})}
+  GEN().forEach(p=>{if(LOC[p])L.push({p,...rel(g,[LOC[p].lat,LOC[p].lon])})});
+  EXT.forEach(e=>L.push({ext:e,...rel(g,e)}));
+  L.sort((a,b)=>a.d-b.d);
+  $('ceT').textContent='📍 Postes más cercanos (GPS ±'+Math.round(g.acc)+' m)';
+  const box2=$('ceL');box2.innerHTML='';
+  L.slice(0,3).forEach(o=>{
+    const b=document.createElement('button');
+    if(o.ext){b.className='ex';b.innerHTML='<b>Exist.</b><span></span><small></small>';b.children[1].textContent='N° '+o.ext[2]+' · fuera del replanteo'+(o.ext[3]?' · '+o.ext[3]:'');b.onclick=()=>toast('Este poste existente no está en el replanteo')}
+    else{b.innerHTML='<b></b><span></span><small></small>';b.children[0].textContent=pl(o.p);const i=INFO[o.p]||[];b.children[1].textContent=(CODE[o.p]?'N° '+CODE[o.p]:'')+(o.p===3?' · trafo T3820':'')+(i[1]?' · MV '+i[1]:'')+(i[2]?' · BV '+i[2]:'');b.onclick=()=>{location.hash='poste-'+o.p}}
+    b.children[2].textContent=Math.round(o.d)+' m al '+o.r;
+    box2.appendChild(b);
+  });
+}
+setInterval(()=>updNear(false),4000);
 function gpsNow(){return gps&&Date.now()-gps.ts<120000?gps:null}
 function gpsText(){const g=gpsNow();return g?'📍 ±'+Math.round(g.acc)+' m':(gpsErr===1?'📍 sin permiso':'📍 buscando…')}
 function drawStamp(c,poste,date,g,sinGps){
@@ -366,7 +409,16 @@ function renderHome(){
     b.onclick=()=>{location.hash='poste-'+i};
     g.appendChild(b);
   }
+  const gg=$('gGrid');gg.innerHTML='';
+  GEN().forEach(i=>{const c=counts[i]||0,nr=nRub(i);total+=c;
+    const b=document.createElement('button');
+    b.className='pole'+(c>=META?' full':c>0||nr>0||nMed(i)?' has':'')+((c||nr)&&!CODE[i]?' nocode':'');
+    b.innerHTML='<span>'+pl(i)+'</span><small>'+(c||nr||nMed(i)?(c?c+'📷':'')+(nMed(i)?' '+nMed(i)+'🔌':''):'—')+'</small><div class="cd">'+(CODE[i]||'')+'</div>';
+    b.onclick=()=>{location.hash='poste-'+i};gg.appendChild(b)});
+  $('bNuevo').textContent='＋ Poste nuevo (P'+(NUEVOS+1)+')';
+  $('gCnt').textContent=NUEVOS?'· '+NUEVOS:'';
   $('tot').textContent=done+' de '+(E-S+1)+' postes con fotos · '+total+' fotos';
+  updNear(true);
 }
 
 /* ---------- pantalla de poste ---------- */
@@ -396,7 +448,7 @@ async function renderPole(){
 
 function renderInfo(){
   const i=INFO[cur],x=$('info');
-  if(!i){x.textContent='Poste fuera del replanteo';return}
+  if(!i){x.textContent=isG(cur)?'Poste nuevo del levantamiento'+(LOC[cur]?'':' (sin ubicación todavía)'):'Poste fuera del replanteo';return}
   const t=[];if(i[0])t.push('Poste '+i[0]);if(i[1])t.push('MV '+i[1]);if(i[2])t.push('BV '+i[2]);if(i[3])t.push('Tensor '+i[3]);
   x.textContent='Replanteo '+pl(cur)+': '+(t.length?t.join(' · '):'sin estructuras');
 }
@@ -434,7 +486,7 @@ function renderRub(){
 /* ---------- CSV transpuesto: postes en columnas, rubros en filas ---------- */
 function csvCell(v){v=v==null?'':String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 function buildCsv(from,to){
-  const ps=[];for(let p=from;p<=to;p++)ps.push(p);
+  const ps=[];for(let p=from;p<=to;p++)ps.push(p);if(from===S&&to===E)ps.push(...GEN());
   const rows=[];
   rows.push(['RUBRO'].concat(ps.map(lbl)));
   rows.push(['COORDENADA'].concat(ps.map(p=>LOC[p]?LOC[p].lat.toFixed(6)+', '+LOC[p].lon.toFixed(6):'')));
@@ -450,9 +502,9 @@ function buildCsv(from,to){
 function route(){
   const m=location.hash.slice(1).match(/^poste-(\d+)(-cam|-cod)?$/);
   codeMode=!!(m&&m[2]==='-cod');$('guide').classList.toggle('hidden',!codeMode);
-  if(m&&m[2]==='-cam'&&!CODE[Math.min(Math.max(+m[1],S),E)]){toast('Primero la foto del número del poste');history.replaceState(null,'','#poste-'+m[1]);m[2]=undefined}
+  if(m&&m[2]==='-cam'&&!CODE[clampP(+m[1])]){toast('Primero la foto del número del poste');history.replaceState(null,'','#poste-'+m[1]);m[2]=undefined}
   if(!m){stopCam();$('pole').classList.add('hidden');$('home').classList.remove('hidden');renderHome();window.scrollTo(0,0);return}
-  cur=Math.min(Math.max(+m[1],S),E);
+  cur=clampP(+m[1]);
   $('home').classList.add('hidden');$('pole').classList.remove('hidden');
   renderPole();
   if(m[2])startCam();else stopCam();
@@ -587,7 +639,8 @@ function saveBlob(blob,name){
 async function exportRange(from,to){
   const files=[],mrows=['Poste;Codigo poste;N medidor;Observacion;Fotos;Latitud;Longitud'],rows=['Poste,Numero,Foto,Archivo,Fecha,Hora,Latitud,Longitud,Precision_m'];
   let sinNum=0;
-  for(let p=from;p<=to;p++){
+  const LST=[];for(let p=from;p<=to;p++)LST.push(p);if(from===S&&to===E)LST.push(...GEN());
+  for(const p of LST){
     const list=await dbPole(p);
     if((list.length||nRub(p)||nMed(p))&&!CODE[p])sinNum++;
     (MED[p]||[]).forEach(m=>mrows.push([pl(p),CODE[p]||'',m.id,m.obs||'',list.filter(r=>r.med===m.id).length,LOC[p]?LOC[p].lat.toFixed(6):'',LOC[p]?LOC[p].lon.toFixed(6):''].map(csvCell).join(';')));
@@ -617,7 +670,7 @@ $('sCancel').onclick=()=>$('shSet').classList.add('hidden');
 $('sOk').onclick=async()=>{
   const ns=Math.max(1,+$('sS').value||S),ne=Math.max(1,+$('sE').value||E),m=Math.max(1,Math.min(50,+$('sM').value||META));
   if(ns>ne){toast('El poste inicial no puede ser mayor que el final');return}
-  const con=Object.keys(counts).map(Number);
+  const con=Object.keys(counts).map(Number).filter(n=>!isG(n));
   if(con.length){
     const mn=Math.min(...con),mx=Math.max(...con);
     if(ns>mn){toast('El poste '+mn+' tiene fotos; el inicial no puede ser mayor que '+mn);return}
@@ -636,6 +689,13 @@ $('eGo').onclick=async()=>{
 $('bExpPole').onclick=async()=>{try{await exportRange(cur,cur)}catch(e){toast('Error al exportar: '+(e&&e.message||e))}};
 $('bCsv').onclick=()=>{saveBlob(buildCsv(S,E),'Capzha Rubros postes '+S+'-'+E+' ('+stamp(new Date())+').csv');toast('CSV listo: revisa Descargas')};
 $('rFil').oninput=renderRub;
+$('bNuevo').onclick=()=>{
+  NUEVOS++;try{localStorage.setItem('cz-nuevos',NUEVOS)}catch(e){}
+  const p=G0+NUEVOS,g=gpsNow();
+  if(g){LOC[p]={lat:g.lat,lon:g.lon,acc:g.acc,auto:false};saveLoc()}
+  toast('Poste nuevo '+pl(p)+(g?' guardado con tu ubicación (±'+Math.round(g.acc)+' m)':' creado; fija su ubicación con 📍'));
+  location.hash='poste-'+p;
+};
 $('mAdd').onclick=addMed;
 $('mIn').onkeydown=e=>{if(e.key==='Enter')addMed()};
 $('fMed').onchange=e=>handleMedFile(e.target).catch(er=>toast('Error: '+(er&&er.message||er)));
@@ -659,8 +719,8 @@ $('bFix').onclick=()=>{
   LOC[cur]={lat:g.lat,lon:g.lon,acc:g.acc,auto:false};saveLoc();renderLoc();toast('Ubicación guardada (±'+Math.round(g.acc)+' m)');
 };
 $('bBack').onclick=()=>{location.hash=''};
-$('bPrev').onclick=()=>{if(cur>S)location.hash='poste-'+(cur-1);else toast('Es el primer poste')};
-$('bNext').onclick=()=>{if(cur<E)location.hash='poste-'+(cur+1);else toast('Es el último poste')};
+$('bPrev').onclick=()=>{if(isG(cur)){if(cur>G0+1)location.hash='poste-'+(cur-1);else toast('Es el primer poste nuevo')}else if(cur>S)location.hash='poste-'+(cur-1);else toast('Es el primer poste')};
+$('bNext').onclick=()=>{if(isG(cur)){if(cur<G0+NUEVOS)location.hash='poste-'+(cur+1);else toast('Es el último poste nuevo')}else if(cur<E)location.hash='poste-'+(cur+1);else toast('Es el último poste')};
 $('bCam').onclick=()=>{location.hash='poste-'+cur+'-cam'};
 $('bClose').onclick=()=>{location.hash='poste-'+cur};
 $('bShot').onclick=shoot;
