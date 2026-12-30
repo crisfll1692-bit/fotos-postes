@@ -102,6 +102,10 @@ main{padding:12px 12px 90px}
 .aquib span{flex:1}
 .aquib.ok{background:#d9f2ee;color:#0f4c46}.aquib.mal{background:#fff7ed;color:#9a3412;border:2px solid #f59e0b}
 .aquib button{border:0;border-radius:10px;background:#c2410c;color:#fff;font-weight:700;padding:11px 12px;font-size:14px}
+.aquib{flex-wrap:wrap}.aquib span{min-width:150px}
+.irb{display:block;text-align:center;text-decoration:none;white-space:nowrap;border:2px solid #0f766e;border-radius:10px;background:#fff;color:#0f766e;font-weight:700;font-size:14px;padding:9px 11px}
+.cerca .irb{margin-top:10px;padding:12px;font-size:15px}
+#ceM svg{display:block;width:100%;height:auto;margin-top:10px;background:#f1f5f4;border-radius:10px}
 </style>
 </head>
 <body>
@@ -115,13 +119,15 @@ main{padding:12px 12px 90px}
     <div class="cerca" id="cerca">
       <div class="ct" id="ceT"></div><div class="cs" id="ceS"></div>
       <div class="cbtns" id="ceB"><button></button><button></button><button></button></div>
+      <div id="ceM"></div>
+      <a class="irb hidden" id="ceIr" target="_blank" rel="noopener"></a>
     </div>
     <div class="bar">
       <button class="btn" id="bExpAll">⬇ Exportar ZIP</button>
       <button class="btn alt" id="bCsv">⬇ CSV rubros</button>
     </div>
     <div class="grid" id="grid"></div>
-    <p class="note">Arriba sale el poste donde estás, según el GPS del teléfono, y en la lista queda con borde naranja. Toca un poste, abre la cámara y toma sus fotos. Cada foto lleva impresas la fecha, la hora y las coordenadas GPS (acepta el permiso de ubicación). Las fotos se guardan en este teléfono (dentro de Chrome), aparte de las de la planilla 1. Exporta el ZIP seguido para tener respaldo; incluye un archivo coordenadas.csv.</p>
+    <p class="note">Arriba sale el poste donde estás, según el GPS del teléfono, y en la lista queda con borde naranja. En el croquis, tú eres el punto azul y el norte está arriba. Para ir a cualquier poste, ábrelo y toca «Cómo llegar» (abre Google Maps, necesita internet). Toca un poste, abre la cámara y toma sus fotos. Cada foto lleva impresas la fecha, la hora y las coordenadas GPS (acepta el permiso de ubicación). Las fotos se guardan en este teléfono (dentro de Chrome), aparte de las de la planilla 1. Exporta el ZIP seguido para tener respaldo; incluye un archivo coordenadas.csv.</p>
   </main>
 </div>
 
@@ -131,7 +137,7 @@ main{padding:12px 12px 90px}
     <div style="flex:1"><h1 id="pTitle"></h1><div class="sub" id="pSub"></div></div>
   </header>
   <main>
-    <div class="aquib hidden" id="aqui"><span id="aqT"></span><button id="aqB"></button></div>
+    <div class="aquib hidden" id="aqui"><span id="aqT"></span><button id="aqB"></button><a class="irb" id="aqIr" target="_blank" rel="noopener">🧭 Cómo llegar</a></div>
     <div class="codebox" id="codeBox">
       <div class="ct" id="codeTxt"></div>
       <button class="btn big" id="bCod">🔢 Foto del número de poste</button>
@@ -309,13 +315,40 @@ function cercanos(){
   const g=gpsNow();if(!g)return null;const seg=Math.round((Date.now()-g.ts)/1000);
   const l=[];for(let p=S;p<=E;p++){const o=hasta(g,p);if(o)l.push(o)}
   l.sort((a,b)=>a.d-b.d);const c=l.slice(0,3);c.forEach(o=>o.on=o.d<=c[0].d+Math.max(12,g.acc));
-  return{g,c,junto:!!c.length&&c[0].d<=30,debil:g.acc>15||seg>30,aviso:seg>30?'Ubicación de hace '+seg+' s':'Señal GPS débil (±'+Math.round(g.acc)+' m)'};
+  return{g,c,l,junto:!!c.length&&c[0].d<=30,debil:g.acc>15||seg>30,aviso:seg>30?'Ubicación de hace '+seg+' s':'Señal GPS débil (±'+Math.round(g.acc)+' m)'};
+}
+/* Google Maps: a pie si está cerca; si no, que Maps elija */
+function urlIr(p,d){const q=posDe(p);return 'https://www.google.com/maps/dir/?api=1&destination='+q[0]+','+q[1]+(d<=1000?'&travelmode=walking':'')}
+/* croquis de los postes de alrededor, con el norte arriba y tú en el centro */
+function croquis(n){
+  const W=340,H=210,l=n.l,R=Math.max(60,Math.min(400,l[Math.min(3,l.length-1)].d*1.25)),z=(H/2-18)/R,k=Math.PI/180*6371000,g=n.g;
+  const pts=[];for(const o of l){if(o.d>R*2.2)break;const q=posDe(o.p),x=W/2+(q[1]-g.lon)*k*Math.cos(g.lat*Math.PI/180)*z,y=H/2-(q[0]-g.lat)*k*z;if(x>9&&x<W-9&&y>9&&y<H-9)pts.push({o,x,y})}
+  const f=v=>v.toFixed(1),cajas=[[W-34,0,W,24],[0,H-24,92,H]];let a='',b='';
+  pts.forEach(({x,y})=>cajas.push([x-6,y-6,x+6,y+6]));
+  for(const{o,x,y}of pts){
+    const si=n.junto&&o.on,t='P'+o.p,fs=si?16:12,w=t.length*fs*.62;
+    a+='<circle cx="'+f(x)+'" cy="'+f(y)+'" r="'+(si?7:5)+'" fill="'+(si?'#0f766e':'#64748b')+'"/>';
+    for(const[cx,cy]of[[x+9+w/2,y],[x-9-w/2,y],[x,y-15],[x,y+15]]){
+      const c=[cx-w/2,cy-fs/2,cx+w/2,cy+fs/2];
+      if(c[0]<2||c[2]>W-2||c[1]<2||c[3]>H-2||cajas.some(e=>c[0]<e[2]&&c[2]>e[0]&&c[1]<e[3]&&c[3]>e[1]))continue;
+      cajas.push(c);b+='<text x="'+f(cx)+'" y="'+f(cy+fs*.35)+'" text-anchor="middle" font-size="'+fs+'" font-weight="700" fill="'+(si?'#0f4c46':'#334155')+'">'+t+'</text>';break;
+    }
+  }
+  const e=[20,50,100,200].find(m=>m*z>=26)||200;
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Croquis de los postes cercanos, con el norte arriba">'
+    +'<circle cx="'+W/2+'" cy="'+H/2+'" r="'+f(Math.max(9,Math.min(H/2-4,g.acc*z)))+'" fill="#2563eb" opacity=".16"/>'+a
+    +'<circle cx="'+W/2+'" cy="'+H/2+'" r="6" fill="#2563eb" stroke="#fff" stroke-width="2"/>'+b
+    +'<text x="'+(W-7)+'" y="17" text-anchor="end" font-size="13" font-weight="700" fill="#475569">N ↑</text>'
+    +'<path d="M8 '+(H-13)+'v5h'+f(e*z)+'v-5" fill="none" stroke="#475569" stroke-width="1.5"/><text x="'+f(13+e*z)+'" y="'+(H-7)+'" font-size="11" fill="#475569">'+e+' m</text></svg>';
 }
 let marcados=[];
 function renderCerca(){
   const n=cercanos(),box=$('cerca'),bs=$('ceB').children;
   marcados.forEach(b=>b.classList.remove('aqui'));marcados=[];
   $('ceB').classList.toggle('hidden',!n||!n.c.length);box.classList.toggle('debil',!!n&&n.debil);
+  const lejos=!!n&&n.c.length>0&&n.c[0].d>100;$('ceIr').classList.toggle('hidden',!lejos);
+  if(lejos){$('ceIr').href=urlIr(n.c[0].p,n.c[0].d);$('ceIr').textContent='🧭 Cómo llegar al P'+n.c[0].p}
+  $('ceM').innerHTML=n&&n.c.length&&n.c[0].d<=300?croquis(n):'';
   if(!n||!n.c.length){
     $('ceT').textContent=n?'📍 No hay ubicación de los postes de este rango':gpsErr===1?'📍 Activa el permiso de ubicación':'📍 Buscando tu ubicación…';
     $('ceS').textContent=n?'':'Aquí saldrá el número del poste donde estás.';return;
@@ -336,7 +369,9 @@ function renderCerca(){
 }
 function renderAqui(){
   const n=cercanos(),a=$('aqui'),b=$('aqB'),yo=n&&hasta(n.g,cur);
-  a.classList.toggle('hidden',!yo);if(!yo)return;
+  const hay=!!posDe(cur);a.classList.toggle('hidden',!hay);if(!hay)return;
+  $('aqIr').href=urlIr(cur,yo?yo.d:1e9);
+  if(!yo){a.className='aquib';b.classList.add('hidden');$('aqT').textContent=gpsErr===1?'📍 Activa el permiso de ubicación':'📍 Buscando tu ubicación…';return}
   const c=n.c[0],aca=n.c.some(o=>o.on&&o.p===cur)&&yo.d<=60,otro=!aca&&n.junto&&!n.debil;
   a.className='aquib'+(aca&&!n.debil?' ok':otro?' mal':'');b.classList.toggle('hidden',!otro);
   $('aqT').textContent=n.debil?'📍 '+n.aviso+'. Este poste estaría a '+conR(yo)
