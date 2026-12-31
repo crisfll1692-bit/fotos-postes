@@ -111,6 +111,11 @@ main{padding:12px 12px 90px}
 .irb{display:block;text-align:center;text-decoration:none;white-space:nowrap;border:2px solid #0f766e;border-radius:10px;background:#fff;color:#0f766e;font-weight:700;font-size:14px;padding:9px 11px}
 .cerca .irb{margin-top:10px;padding:12px;font-size:15px}
 #ceM svg{display:block;width:100%;height:auto;margin-top:10px;background:#f1f5f4;border-radius:10px}
+.obs{width:100%;box-sizing:border-box;font-size:16px;padding:10px;border:1px solid #bbb;border-radius:10px;font-family:inherit;margin-top:6px}
+#shFal>div{max-height:85vh;overflow:auto}
+.fal{display:flex;width:100%;align-items:flex-start;gap:10px;text-align:left;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;padding:9px 10px;margin-top:6px;font-size:14px;color:#0f172a}
+.fal b{font-size:18px;min-width:44px}.fal span{flex:1;line-height:1.35}.fal small{color:#64748b;white-space:nowrap}
+.falf{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.falf button{border:1px solid #0f766e;border-radius:16px;background:#fff;color:#0f766e;padding:6px 10px;font-size:13px}.falf button.on{background:#0f766e;color:#fff}
 </style>
 </head>
 <body>
@@ -130,6 +135,9 @@ main{padding:12px 12px 90px}
     <div class="bar">
       <button class="btn" id="bExpAll">⬇ Exportar ZIP</button>
       <button class="btn alt" id="bCsv">⬇ CSV rubros</button>
+    </div>
+    <div class="bar">
+      <button class="btn" id="bFal" style="background:#c2410c">📋 Falta hacer</button>
     </div>
     <div class="ley"><i></i>Morado: ya levantado (postes 186 a 204)</div>
     <div class="grid" id="grid"></div>
@@ -162,6 +170,8 @@ main{padding:12px 12px 90px}
     <div class="thumbs" id="thumbs"></div>
     <div id="afterCode2">
     <div class="gpsrow"><b id="pGps"></b><button id="bFix">📍 Fijar ubicación</button></div>
+    <div class="sec">Observaciones</div>
+    <textarea id="oTxt" class="obs" rows="3" placeholder="Escribe aquí lo que observes en este poste"></textarea>
     <div id="yaP1" class="hidden"></div>
     <div class="sec">Rubros del poste <span id="rCnt"></span></div>
     <input id="rFil" type="search" placeholder="Buscar rubro (ej. tensor, ES041, poste)…" autocomplete="off">
@@ -189,6 +199,14 @@ main{padding:12px 12px 90px}
   <img id="vimg" alt="">
   <div class="vbar"><button id="vClose">Cerrar</button><button class="del" id="vDel">Borrar foto</button></div>
 </div>
+
+<div id="shFal" class="sheet hidden"><div>
+  <h2>Falta hacer</h2>
+  <div class="falf" id="falF"><button data-f="todo" class="on">Todo</button><button data-f="fotos">Sin fotos</button><button data-f="num">Sin N°</button><button data-f="rub">Rubros pendientes</button></div>
+  <div class="note" id="falR"></div>
+  <div id="falL"></div>
+  <div class="row" style="margin-top:14px"><button class="btn alt" id="falC">Cerrar</button></div>
+</div></div>
 
 <div id="shExp" class="sheet hidden"><div>
   <h2>Exportar ZIP</h2>
@@ -289,6 +307,41 @@ const lbl=p=>'P'+p+'-'+(CODE[p]||'SIN NUMERO');
 function saveRub(){try{localStorage.setItem('p2o1-rubrosPoste',JSON.stringify(RUB))}catch(e){toast('No se pudo guardar: '+e.message)}}
 function saveLoc(){try{localStorage.setItem('p2o1-ubicPoste',JSON.stringify(LOC))}catch(e){}}
 const nRub=p=>Object.keys(RUB[p]||{}).length;
+let OBS={};try{OBS=JSON.parse(localStorage.getItem('p2o1-obsPoste')||'{}')}catch(e){}
+function saveObs(){try{localStorage.setItem('p2o1-obsPoste',JSON.stringify(OBS))}catch(e){toast('No se pudo guardar: '+e.message)}}
+/* lo que le falta a un poste: fotos, foto del número y rubros del replanteo aún no marcados ni planillados */
+function faltaDe(p){
+  const f=[],c=counts[p]||0;
+  if(!c)f.push('fotos');else if(c<META)f.push('fotos ('+c+' de '+META+')');
+  if(!CODE[p])f.push('N° de poste');
+  const pend=RUBROS.filter(r=>r!=='Replanteo'&&refQ(REPL,p,r)>refQ(PLA1,p,r)&&!(RUB[p]&&RUB[p][r]));
+  if(pend.length)f.push(pend.length+' rubro'+(pend.length>1?'s':'')+' del replanteo: '+pend.slice(0,3).join(', ')+(pend.length>3?'…':''));
+  return {f,sinFotos:!c,sinNum:!CODE[p],rub:pend.length};
+}
+let falFil='todo';
+function renderFalta(){
+  const g=gpsNow(),L=[];let nF=0,nN=0,nR=0;
+  for(let p=S;p<=E;p++){
+    if(typeof levantado==='function'&&levantado(p))continue;
+    const x=faltaDe(p);if(!x.f.length)continue;
+    if(x.sinFotos)nF++;if(x.sinNum)nN++;if(x.rub)nR++;
+    if(falFil==='fotos'&&!x.sinFotos||falFil==='num'&&!x.sinNum||falFil==='rub'&&!x.rub)continue;
+    const o=g&&typeof hasta==='function'?hasta(g,p):null;L.push({p,x,o});
+  }
+  if(g)L.sort((a,b)=>(a.o?a.o.d:1e9)-(b.o?b.o.d:1e9));
+  $('falR').textContent=nF+' postes sin fotos · '+nN+' sin N° · '+nR+' con rubros pendientes'+(g?' · ordenados del más cercano al más lejano':'');
+  const box=$('falL');box.innerHTML='';
+  L.slice(0,120).forEach(({p,x,o})=>{
+    const b=document.createElement('button');b.className='fal';
+    b.innerHTML='<b></b><span></span><small></small>';b.children[0].textContent='P'+p;
+    b.children[1].textContent='Falta: '+x.f.join(' · ')+(OBS[p]?' · Obs.: '+OBS[p]:'');
+    b.children[2].textContent=o?conR(o):'';
+    b.onclick=()=>{$('shFal').classList.add('hidden');location.hash='poste-'+p};
+    box.appendChild(b);
+  });
+  if(!L.length)box.innerHTML='<div class="empty">Nada pendiente con este filtro 🎉</div>';
+  else if(L.length>120){const d=document.createElement('div');d.className='note';d.textContent='… y '+(L.length-120)+' más. Usa un filtro para ver menos.';box.appendChild(d)}
+}
 function setQty(p,r,q){RUB[p]=RUB[p]||{};if(q>0)RUB[p][r]=q;else delete RUB[p][r];if(!nRub(p))delete RUB[p];saveRub()}
 /* coordenada del poste: la fijada a mano, o la de la foto con mejor precisión */
 function setLocIfBetter(p,g){if(!g)return;const o=LOC[p];if(!o||o.auto&&g.acc<o.acc){LOC[p]={lat:g.lat,lon:g.lon,acc:g.acc,auto:true};saveLoc()}}
@@ -469,6 +522,7 @@ async function renderPole(){
   $('pSub').textContent=list.length+' foto'+(list.length===1?'':'s')+' (meta '+META+')';
   const t=$('thumbs');t.innerHTML='';
   renderLoc();renderRub();updUbic(true);
+  $('oTxt').value=OBS[cur]||'';
   if(!list.length){t.innerHTML='<div class="empty" style="grid-column:1/-1">Aún no hay fotos en este poste.</div>';return}
   list.forEach((r,i)=>{
     const u=URL.createObjectURL(r.blob);thumbUrls.push(u);
@@ -517,6 +571,7 @@ function buildCsv(from,to){
   const rows=[];
   rows.push(['RUBRO'].concat(ps.map(lbl)));
   rows.push(['COORDENADA'].concat(ps.map(p=>LOC[p]?LOC[p].lat.toFixed(6)+', '+LOC[p].lon.toFixed(6):'')));
+  rows.push(['OBSERVACIONES'].concat(ps.map(p=>OBS[p]||'')));
   RUBROS.forEach(r=>rows.push([r].concat(ps.map(p=>RUB[p]&&RUB[p][r]?RUB[p][r]:''))));
   // rubros guardados que ya no estén en la lista (por si se cambia la lista)
   const extra=new Set();ps.forEach(p=>Object.keys(RUB[p]||{}).forEach(r=>{if(!RUBROS.includes(r))extra.add(r)}));
@@ -710,6 +765,10 @@ $('eGo').onclick=async()=>{
   try{await exportRange(a,b)}catch(e){toast('Error al exportar: '+(e&&e.message||e))}
 };
 $('bExpPole').onclick=async()=>{try{await exportRange(cur,cur)}catch(e){toast('Error al exportar: '+(e&&e.message||e))}};
+$('oTxt').oninput=e=>{const v=e.target.value;if(v.trim())OBS[cur]=v;else delete OBS[cur];saveObs()};
+$('bFal').onclick=()=>{renderFalta();$('shFal').classList.remove('hidden')};
+$('falC').onclick=()=>$('shFal').classList.add('hidden');
+$('falF').onclick=e=>{const b=e.target.closest('button');if(!b)return;falFil=b.dataset.f;[...$('falF').children].forEach(x=>x.classList.toggle('on',x===b));renderFalta()};
 $('bCsv').onclick=()=>{saveBlob(buildCsv(S,E),'Planilla 2 Obra 1 Rubros postes '+S+'-'+E+' ('+stamp(new Date())+').csv');toast('CSV listo: revisa Descargas')};
 $('rFil').oninput=renderRub;
 $('bCod').onclick=()=>{location.hash='poste-'+cur+'-cod'};
