@@ -116,8 +116,10 @@ main{padding:12px 12px 90px}
 .fal{display:flex;width:100%;align-items:flex-start;gap:10px;text-align:left;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;padding:9px 10px;margin-top:6px;font-size:14px;color:#0f172a}
 .fal b{font-size:18px;min-width:44px}.fal span{flex:1;line-height:1.35}.fal small{color:#64748b;white-space:nowrap}
 .falf{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.falf button{border:1px solid #0f766e;border-radius:16px;background:#fff;color:#0f766e;padding:6px 10px;font-size:13px}.falf button.on{background:#0f766e;color:#fff}
-.nohb{display:block;width:100%;margin-top:14px;border:2px solid #b91c1c;border-radius:12px;background:#fff;color:#b91c1c;font-size:17px;font-weight:800;padding:12px}
-.nohb.on{background:#b91c1c;color:#fff}
+.falb{margin-top:14px;border:2px solid #b91c1c;border-radius:12px;padding:10px;background:#fff}
+.falb .ft{font-size:16px;font-weight:800;color:#b91c1c;margin-bottom:8px}
+.falb .fo{display:flex;gap:8px}.falb .fo button{flex:1;border:2px solid #b91c1c;border-radius:10px;background:#fff;color:#b91c1c;font-size:15px;font-weight:700;padding:10px 4px}
+.falb .fo button.on{background:#b91c1c;color:#fff}
 .pole.noh{border-color:#b91c1c!important;background:#fee2e2!important}.pole.noh small{color:#b91c1c;font-weight:700}
 </style>
 </head>
@@ -171,7 +173,7 @@ main{padding:12px 12px 90px}
     <div class="thumbs" id="thumbs"></div>
     <div id="afterCode2">
     <div class="gpsrow"><b id="pGps"></b><button id="bFix">📍 Fijar ubicación</button></div>
-    <button class="nohb" id="bNoh">🚫 Poste sin vestir (no está hecho aún)</button>
+    <div class="falb" id="bNoh"><div class="ft" id="falT">Falta (toca lo que falta en este poste)</div><div class="fo"><button data-k="plantar">1 Plantar</button><button data-k="vestir">2 Vestir</button><button data-k="pines">3 Poner pines</button></div></div>
     <div class="sec">Observaciones</div>
     <textarea id="oTxt" class="obs" rows="3" placeholder="Escribe aquí lo que observes en este poste"></textarea>
     <div id="yaP1" class="hidden"></div>
@@ -302,8 +304,11 @@ function saveRub(){try{localStorage.setItem('p2o1-rubrosPoste',JSON.stringify(RU
 function saveLoc(){try{localStorage.setItem('p2o1-ubicPoste',JSON.stringify(LOC))}catch(e){}}
 const nRub=p=>Object.keys(RUB[p]||{}).length;
 let NOH={};try{NOH=JSON.parse(localStorage.getItem('p2o1-noHecho')||'{}')}catch(e){}
+for(const k in NOH)if(typeof NOH[k]!=='object')NOH[k]={vestir:1};
+const FALK=[['plantar','Plantar'],['vestir','Vestir'],['pines','Poner pines']];
+const falTxt=p=>NOH[p]?FALK.filter(([k])=>NOH[p][k]).map(([,t])=>t).join(', '):'';
 function saveNoh(){try{localStorage.setItem('p2o1-noHecho',JSON.stringify(NOH))}catch(e){toast('No se pudo guardar: '+e.message)}}
-function renderNoh(){const on=!!NOH[cur],b=$('bNoh');b.classList.toggle('on',on);b.textContent=on?'🚫 Marcado: poste SIN VESTIR, no hecho aún (toca para quitar)':'🚫 Poste sin vestir (no está hecho aún)'}
+function renderNoh(){const f=NOH[cur]||{};[...$('bNoh').querySelectorAll('button')].forEach(b=>b.classList.toggle('on',!!f[b.dataset.k]));$('falT').textContent=NOH[cur]?'Falta: '+falTxt(cur):'Falta (toca lo que falta en este poste)'}
 let OBS={};try{OBS=JSON.parse(localStorage.getItem('p2o1-obsPoste')||'{}')}catch(e){}
 function saveObs(){try{localStorage.setItem('p2o1-obsPoste',JSON.stringify(OBS))}catch(e){toast('No se pudo guardar: '+e.message)}}
 function setQty(p,r,q){RUB[p]=RUB[p]||{};if(q>0)RUB[p][r]=q;else delete RUB[p][r];if(!nRub(p))delete RUB[p];saveRub()}
@@ -460,7 +465,7 @@ function renderHome(){
     const b=document.createElement('button');
     b.id='celda-'+i;
     b.className='pole'+(c>=META?' full':c>0||nr>0?' has':'')+((c||nr)&&!CODE[i]?' nocode':'')+(levantado(i)?' lev':'')+(NOH[i]?' noh':'');
-    b.innerHTML='<span>'+i+'</span><small>'+(NOH[i]?'sin vestir':c||nr?(c?c+'📷':'')+(c&&nr?' ':'')+(nr?nr+'✓':''):(levantado(i)?'levantado':'—'))+'</small><div class="cd">'+(CODE[i]||((c||nr)?'⚠ sin N°':''))+'</div>';
+    b.innerHTML='<span>'+i+'</span><small>'+(NOH[i]?'falta '+falTxt(i).toLowerCase():c||nr?(c?c+'📷':'')+(c&&nr?' ':'')+(nr?nr+'✓':''):(levantado(i)?'levantado':'—'))+'</small><div class="cd">'+(CODE[i]||((c||nr)?'⚠ sin N°':''))+'</div>';
     b.onclick=()=>{location.hash='poste-'+i};
     g.appendChild(b);
   }
@@ -535,7 +540,7 @@ function buildCsv(from,to){
   const rows=[];
   rows.push(['RUBRO'].concat(ps.map(lbl)));
   rows.push(['COORDENADA'].concat(ps.map(p=>LOC[p]?LOC[p].lat.toFixed(6)+', '+LOC[p].lon.toFixed(6):'')));
-  rows.push(['SIN VESTIR (NO EJECUTADO AÚN)'].concat(ps.map(p=>NOH[p]?'SÍ':'')));
+  rows.push(['FALTA (plantar / vestir / poner pines)'].concat(ps.map(p=>falTxt(p))));
   rows.push(['OBSERVACIONES'].concat(ps.map(p=>OBS[p]||'')));
   RUBROS.forEach(r=>rows.push([r].concat(ps.map(p=>RUB[p]&&RUB[p][r]?RUB[p][r]:''))));
   // rubros guardados que ya no estén en la lista (por si se cambia la lista)
@@ -730,7 +735,7 @@ $('eGo').onclick=async()=>{
   try{await exportRange(a,b)}catch(e){toast('Error al exportar: '+(e&&e.message||e))}
 };
 $('bExpPole').onclick=async()=>{try{await exportRange(cur,cur)}catch(e){toast('Error al exportar: '+(e&&e.message||e))}};
-$('bNoh').onclick=()=>{if(NOH[cur])delete NOH[cur];else NOH[cur]=Date.now();saveNoh();renderNoh();toast(NOH[cur]?'Poste '+cur+' marcado como sin vestir':'Marca quitada')};
+$('bNoh').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,f=NOH[cur]||{};if(f[k])delete f[k];else{f[k]=1;if(k==='plantar'){f.vestir=1;f.pines=1}}if(Object.keys(f).length)NOH[cur]=f;else delete NOH[cur];saveNoh();renderNoh();toast(NOH[cur]?'Poste '+cur+': falta '+falTxt(cur).toLowerCase():'Poste '+cur+': sin faltantes')};
 $('oTxt').oninput=e=>{const v=e.target.value;if(v.trim())OBS[cur]=v;else delete OBS[cur];saveObs()};
 $('bCsv').onclick=()=>{saveBlob(buildCsv(S,E),'Planilla 2 Obra 1 Rubros postes '+S+'-'+E+' ('+stamp(new Date())+').csv');toast('CSV listo: revisa Descargas')};
 $('rFil').oninput=renderRub;
