@@ -60,6 +60,11 @@ main{padding:12px 12px 90px}
 .pole.nocode{border-color:#dc2626}
 .pole .cd{font-size:10px;font-weight:600;margin-top:3px;color:#475569}
 .pole.full .cd{color:#d9f2ee}
+.pole.lev,.pole.has.lev,.pole.full.lev{background:#6d28d9;border-color:#4c1d95;color:#fff}
+.pole.lev small,.pole.lev .cd,.pole.has.lev small,.pole.full.lev small,.pole.full.lev .cd{color:#ede9fe}
+.ley{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:14px;font-weight:600;color:#4c1d95}
+.ley i{width:18px;height:18px;border-radius:5px;background:#6d28d9;flex:none}
+#levPole{background:#6d28d9;color:#fff;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-weight:700;font-size:14px}
 .codebox{background:#fff;border:2px solid #0f766e;border-radius:14px;padding:12px;margin-bottom:12px}
 .codebox.need{border-color:#dc2626;background:#fef2f2}
 .codebox .ct{font-size:20px;font-weight:800;color:#0f4c46;margin-bottom:8px;text-align:center}
@@ -126,6 +131,7 @@ main{padding:12px 12px 90px}
       <button class="btn" id="bExpAll">⬇ Exportar ZIP</button>
       <button class="btn alt" id="bCsv">⬇ CSV rubros</button>
     </div>
+    <div class="ley"><i></i>Morado: ya levantado (postes 186 a 204)</div>
     <div class="grid" id="grid"></div>
     <p class="note">Arriba sale el poste donde estás, según el GPS del teléfono, y en la lista queda con borde naranja. En el croquis, tú eres el punto azul y el norte está arriba. Para ir a cualquier poste, ábrelo y toca «Cómo llegar» (abre Google Maps, necesita internet). Toca un poste, abre la cámara y toma sus fotos. Cada foto lleva impresas la fecha, la hora y las coordenadas GPS (acepta el permiso de ubicación). Las fotos se guardan en este teléfono (dentro de Chrome), aparte de las de la planilla 1. Exporta el ZIP seguido para tener respaldo; incluye un archivo coordenadas.csv.</p>
   </main>
@@ -424,6 +430,9 @@ async function addPhoto(poste,blob,ts,g,tipo){
   counts[poste]=(counts[poste]||0)+1;
 }
 
+/* postes que ya se levantaron en campo (30-12-2026): se pintan de morado. Para añadir otros, cambia el rango */
+const levantado=p=>p>=186&&p<=204;
+
 /* ---------- pantalla principal ---------- */
 function renderHome(){
   const g=$('grid');g.innerHTML='';
@@ -432,8 +441,8 @@ function renderHome(){
     const c=counts[i]||0,nr=nRub(i);total+=c;if(c>0)done++;
     const b=document.createElement('button');
     b.id='celda-'+i;
-    b.className='pole'+(c>=META?' full':c>0||nr>0?' has':'')+((c||nr)&&!CODE[i]?' nocode':'');
-    b.innerHTML='<span>'+i+'</span><small>'+(c||nr?(c?c+'📷':'')+(c&&nr?' ':'')+(nr?nr+'✓':''):'—')+'</small><div class="cd">'+(CODE[i]||((c||nr)?'⚠ sin N°':''))+'</div>';
+    b.className='pole'+(c>=META?' full':c>0||nr>0?' has':'')+((c||nr)&&!CODE[i]?' nocode':'')+(levantado(i)?' lev':'');
+    b.innerHTML='<span>'+i+'</span><small>'+(c||nr?(c?c+'📷':'')+(c&&nr?' ':'')+(nr?nr+'✓':''):(levantado(i)?'levantado':'—'))+'</small><div class="cd">'+(CODE[i]||((c||nr)?'⚠ sin N°':''))+'</div>';
     b.onclick=()=>{location.hash='poste-'+i};
     g.appendChild(b);
   }
@@ -446,6 +455,9 @@ async function renderPole(){
   thumbUrls.forEach(u=>URL.revokeObjectURL(u));thumbUrls=[];
   const has=!!CODE[cur];
   $('pTitle').textContent=has?lbl(cur):'Poste '+cur;
+  let av=$('levPole');
+  if(!av){av=document.createElement('div');av.id='levPole';av.textContent='✔ Este poste ya se levantó';$('codeBox').before(av)}
+  av.classList.toggle('hidden',!levantado(cur));
   $('codeBox').classList.toggle('need',!has);
   $('codeTxt').textContent=has?'N° '+CODE[cur]+(CODE[cur]===NUM[cur]?' · planilla 1':''):'Primero toma la foto del número del poste';
   $('bCodEdit').classList.toggle('hidden',!has);
